@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-test/
+*.log
+.env
+.env.*
+!.env.example
+tuning/
+.cache/
+jobs/
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.tsbuildinfo

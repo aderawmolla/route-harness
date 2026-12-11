@@ -1,0 +1,28 @@
+{
+  "name": "routed-harness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pi extension: route LLM calls and sub-tasks by model and reasoning effort (SWE-rebench evaluation)",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/extension.js --packages=bundle",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js",
+    "install:pi": "bash scripts/install-plugin.sh"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0"
+  },
+  "pi": {
+    "extensionEntry": "dist/extension.js"
+  }
+}

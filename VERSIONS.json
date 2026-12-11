@@ -1,0 +1,17 @@
+{
+  "pi": {
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.8.0",
+    "verifiedFrom": "npm view @earendil-works/pi-coding-agent version; installed package.json version 1.8.0",
+    "extensionAdapter": "pi.registerVirtualModel({ provider: \"routed\", id: \"best\" }) plus /route commands. Harbor Best runs use adapters.routed_pi:RoutedPi which deploys the bundled extension into the sandbox. Stock Harbor agent name is pi (harbor.agents.installed.pi)."
+  },
+  "harbor": {
+    "package": "harbor",
+    "version": "0.28.0",
+    "agent": "pi",
+    "agentModule": "harbor.agents.installed.pi",
+    "bestAgent": "adapters.routed_pi:RoutedPi",
+    "dataset": "https://huggingface.co/datasets/ibragim-bad/SWE-rebench-V2.1-harbor",
+    "verifiedFrom": "pip index versions harbor (0.28.0); GitHub laude-institute/harbor src/harbor/agents/installed/pi.py"
+  }
+}

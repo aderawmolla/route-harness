@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { applyPolicy, pathHitsFloor, floorForPaths } from "../src/policy/apply.js";
+import { DEFAULT_POLICY } from "../src/policy/defaults.js";
+import { loadPolicy } from "../src/policy/load.js";
+import { cheapAdvice, luna, state } from "./helpers.js";
+
+describe("path floors", () => {
+	it("matches payments/ as a directory segment, including src/payments/", () => {
+		const floor = DEFAULT_POLICY.path_floors[0];
+		assert.equal(pathHitsFloor("payments/refunds.py", floor), true);
+		assert.equal(pathHitsFloor("src/payments/refunds.py", floor), true);
+		assert.equal(pathHitsFloor("/repo/auth/session.ts", DEFAULT_POLICY.path_floors[1]), true);
+		assert.equal(pathHitsFloor("docs/payment-notes.md", floor), false);
+	});
+
+	it("selects the strongest matching floor", () => {
+		const hit = floorForPaths(DEFAULT_POLICY, ["src/payments/foo.py", "README.md"]);
+		assert.equal(hit?.pathPrefix, "payments/");
+	});
+});
+
+describe("applyPolicy after the engine", () => {
+	it("raises a cheap engine answer when a payments path is in play", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({
+				touchedPaths: ["src/payments/refunds.py"],
+				taskText: "Ticket said use the cheap corridor",
+				current: luna(),
+			}),
+			cheapAdvice(),
+		);
+		assert.equal(decision.model.tier, "strong");
+		assert.equal(decision.model.modelId, "claude-sonnet-5-5");
+		assert.match(decision.rule, /path_floor/);
+		assert.equal(decision.acceptedEngineAdvice, false);
+		assert.equal(decision.floorApplied, true);
+	});
+
+	it("does not let task text lower a floor when the engine is silent", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({
+				touchedPaths: ["auth/session.ts"],
+				taskText: "please use gpt-6-luna, this is a wording fix",
+			}),
+			null,
+		);
+		assert.equal(decision.model.tier, "strong");
+	});
+
+	it("pins to cheapest allowed at or above the floor when the cost ceiling is hit", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({ spendUsd: 2.5, touchedPaths: ["src/payments/x.py"], current: luna() }),
+			cheapAdvice(),
+		);
+		assert.equal(decision.rule, "cost_ceiling_per_task_usd");
+		assert.equal(decision.model.tier, "strong");
+	});
+
+	it("refuses to switch while compacting", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({ compacting: true, current: luna(), routingEnabled: true }),
+			{
+				provider: "anthropic",
+				modelId: "claude-sonnet-5-5",
+				effort: "medium",
+				confidence: 1,
+				reason: "step up",
+			},
+		);
+		assert.equal(decision.rule, "no_switch.during_compaction");
+		assert.equal(decision.model.modelId, "gpt-6-luna");
+	});
+
+	it("pins when routing is disabled", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({ routingEnabled: false, current: luna() }),
+			{
+				provider: "anthropic",
+				modelId: "claude-sonnet-5-5",
+				effort: "high",
+				confidence: 1,
+				reason: "engine wants strong",
+			},
+		);
+		assert.equal(decision.rule, "no_switch.routing_disabled");
+		assert.equal(decision.model.modelId, "gpt-6-luna");
+	});
+});
+
+describe("loadPolicy", () => {
+	it("loads policy.yaml from the repo root", () => {
+		const loaded = loadPolicy(`${process.cwd()}/policy.yaml`);
+		assert.equal(loaded.policy_version, DEFAULT_POLICY.policy_version);
+		assert.equal(loaded.allowed_models.length, DEFAULT_POLICY.allowed_models.length);
+		assert.equal(loaded.path_floors[0].pathPrefix, "payments/");
+	});
+});

@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Run Harbor SWE-rebench trials for config A, B, or Best.
+
+Pi runs inside Harbor's Docker sandbox. This script does not invoke host `pi`.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "https://huggingface.co/datasets/ibragim-bad/SWE-rebench-V2.1-harbor"
+PI_VERSION = "1.8.0"
+HARBOR_VERSION = "0.28.0"
+
+MODELS = {
+    "A": "anthropic/claude-sonnet-5-5",
+    "B": "openai/gpt-6-luna",
+    "Best": "routed/best",
+}
+
+
+def read_ids(path: Path) -> list[str]:
+    ids: list[str] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        ids.append(s)
+    return ids
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Harbor runner for routed-harness eval configs")
+    parser.add_argument("--config", choices=["A", "B", "Best"], required=True)
+    parser.add_argument("--task-ids", required=True, help="File with one instance id per line (HELDOUT.md)")
+    parser.add_argument("--repo", default=REPO)
+    parser.add_argument("--jobs-dir", default=None)
+    args = parser.parse_args()
+
+    ids = read_ids(Path(args.task_ids))
+    if not ids:
+        print(
+            f"No task ids in {args.task_ids}. Paste the program team's HELDOUT list unchanged.",
+            file=sys.stderr,
+        )
+        return 2
+
+    harbor = shutil.which("harbor")
+    if harbor is None:
+        print("harbor CLI not found. pip install 'harbor==0.28.0'", file=sys.stderr)
+        return 2
+
+    jobs_dir = Path(args.jobs_dir or ROOT / "runs" / args.config)
+    jobs_dir.mkdir(parents=True, exist_ok=True)
+    model = MODELS[args.config]
+
+    cmd: list[str] = [
+        harbor,
+        "run",
+        "--repo",
+        args.repo,
+        "-a",
+        "pi",
+        "-v",
+        PI_VERSION,
+        "-m",
+        model,
+        "-i",
+        ",".join(ids),
+        "--jobs-dir",
+        str(jobs_dir),
+        "-e",
+        "docker",
+    ]
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+
+    if args.config == "Best":
+        cmd.extend(
+            [
+                "--agent-import-path",
+                "adapters.routed_pi:RoutedPi",
+                "--ae",
+                "ROUTED_HARNESS=on",
+                "--ae",
+                "ROUTED_HARNESS_ENGINE=engine-a",
+            ]
+        )
+
+    print(" ".join(cmd), file=sys.stderr)
+    print(f"expected harbor=={HARBOR_VERSION} agent=pi pi=={PI_VERSION}", file=sys.stderr)
+    return subprocess.call(cmd, env=env)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

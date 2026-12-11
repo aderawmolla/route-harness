@@ -1,0 +1,58 @@
+import type { CacheAssumptions, ModelRef, RouteAdvice, SessionState } from "../src/core/types.js";
+import { DEFAULT_POLICY } from "../src/policy/defaults.js";
+import { emptySignals } from "../src/signals/collector.js";
+
+export function cache(partial: Partial<CacheAssumptions> = {}): CacheAssumptions {
+	return {
+		warm: false,
+		provider: null,
+		modelId: null,
+		prefixTokens: 0,
+		ttlSeconds: 300,
+		lastWriteTs: null,
+		compactionReset: false,
+		crossModelCache: false,
+		...partial,
+	};
+}
+
+export function state(partial: Partial<SessionState> = {}): SessionState {
+	return {
+		taskId: "test-task",
+		sessionId: "sess-1",
+		turnIndex: 0,
+		routingEnabled: true,
+		compacting: false,
+		compactedSinceLastCall: false,
+		taskText: "fix the typo in README",
+		touchedPaths: [],
+		signals: emptySignals(),
+		activeSignalCount: 0,
+		prefixTokens: 1000,
+		cache: cache(),
+		current: null,
+		spendUsd: 0,
+		recentLatenciesMs: [],
+		engineId: "engine-a",
+		policyVersion: DEFAULT_POLICY.policy_version,
+		...partial,
+	};
+}
+
+export function sonnet(effort: ModelRef["effort"] = "medium"): ModelRef {
+	return { provider: "anthropic", modelId: "claude-sonnet-5-5", effort };
+}
+
+export function luna(effort: ModelRef["effort"] = "low"): ModelRef {
+	return { provider: "openai", modelId: "gpt-6-luna", effort };
+}
+
+export function cheapAdvice(): RouteAdvice {
+	return {
+		provider: "openai",
+		modelId: "gpt-6-luna",
+		effort: "low",
+		confidence: 0.9,
+		reason: "use the cheap model",
+	};
+}
