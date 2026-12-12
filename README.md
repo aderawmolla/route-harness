@@ -107,10 +107,10 @@ List prices (see `config/model_prices.yaml`): gpt-5.5 vs flash-lite is **50×** 
 
 ## What the plugin does
 
-- **Policy** (`policy.yaml` / [POLICY.md](./POLICY.md)): allowed models, $2/task ceiling, latency target, `payments/` + `auth/` floors, step-up/down, no-switch. Engines cannot go below a floor.
-- **Engine A:** rules only (no LLM). **Engine B:** optional Gemini/Jev advisor. Swap with `ROUTED_HARNESS_ENGINE`.
-- **Cost:** stay vs switch before a change; log estimates vs provider usage.
-- **Signals:** failed commands, failing tests, repeated edits, no progress (≥2 → step up).
+- **Policy** (`policy.yaml` / [POLICY.md](./POLICY.md)): allowed models, $2/task ceiling, latency target, `payments/` + `auth/` floors, step-up (in policy, not engines), cold-cache prefer-cheaper, step-down, no-switch. Engines cannot go below a floor or skip a step-up.
+- **Engine A:** rules only (no LLM): path hints, first-turn keywords, step-down. **Engine B:** optional Gemini/Jev advisor. Swap with `ROUTED_HARNESS_ENGINE`.
+- **Cost:** stay vs switch before a change; log estimates vs provider usage. Warm stay may veto a step-down; cold stay prefers cheaper.
+- **Signals:** failed commands, failing tests, repeated edits, no progress (≥2 → policy step-up).
 - **Levels:** (1) `route()` before each LLM call on `routed/best`; (2) written sub-task spec (Harbor print does not fork a second agent).
 - **Engineer:** `/route`, receipt, JSONL in `traces/`.
 
@@ -132,9 +132,10 @@ List prices (see `config/model_prices.yaml`): gpt-5.5 vs flash-lite is **50×** 
 
 ```bash
 npm test
+python3 scripts/brier.py
 ```
 
-Builds `dist/extension.js` (needed for Best). Policy, engines, cost, `/route off`, next-LLM-call hook.
+`npm test` builds `dist/extension.js` (needed for Best) and runs the Node test files under `tests/` (policy, engines, cost, `/route off`, next-LLM-call hook). `python3 scripts/brier.py` scores [PREDICTIONS.md](./PREDICTIONS.md) against [FAILURES.md](./FAILURES.md) (Brier 1950); the held-out number is in FAILURES.md (**0.0189**). Do not edit PREDICTIONS.md probabilities after the first Harbor run.
 
 ## Credits (what is ours)
 

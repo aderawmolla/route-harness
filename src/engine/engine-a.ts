@@ -13,10 +13,10 @@ const SIMPLE_HINT = /\b(typo|rename|comment|docs?|readme|lint|format|whitespace)
  *
  * Rules (in order of intent, all still subject to policy after this function):
  * 1. Sensitive-path hint: if we already touched payments/ or auth/, recommend strong.
- * 2. Step-up: two or more live signals → one tier above current (or strong if already standard).
- * 3. First-turn complexity: hard keywords → strong; otherwise economy.
- * 4. Step-down: signals quiet for policy.quiet_turns, or p95 latency above target while quiet → cheapest.
- *    Cost veto happens in policy/decide, not here.
+ * 2. First-turn complexity: hard keywords → strong; otherwise economy.
+ * 3. Step-down: signals quiet for policy.quiet_turns, or p95 latency above target while quiet → cheapest.
+ *    Cost veto and cold-cache prefer-cheaper happen in policy/decide, not here.
+ * Step-up (≥2 live signals → strong) is enforced in applyPolicy, not this engine.
  */
 export function createEngineA(policy: Policy): RoutingEngine {
 	return {
@@ -31,17 +31,6 @@ export function createEngineA(policy: Policy): RoutingEngine {
 					effort: strong.defaultEffort,
 					confidence: 0.9,
 					reason: `engine-a: path floor hint ${floor.pathPrefix} → ${strong.id}`,
-				};
-			}
-
-			if (state.activeSignalCount >= policy.step_up.require_signal_count) {
-				const strong = strongestModel(policy);
-				return {
-					provider: strong.provider,
-					modelId: strong.modelId,
-					effort: "high",
-					confidence: 0.85,
-					reason: `engine-a: step_up (${state.activeSignalCount} signals ≥ ${policy.step_up.require_signal_count})`,
 				};
 			}
 

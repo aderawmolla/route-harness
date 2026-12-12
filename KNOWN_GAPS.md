@@ -6,9 +6,9 @@ Disclosed caps and incomplete rubric rows.
 
 - [x] `HELDOUT.md` has the Week 1 five Harbor Hub task ids.
 - [x] A/B/Best Harbor runs executed (newest trial per id in `RESULTS.md`).
-- [ ] **Two cells incomplete:** A / `copier-org__copier-2646`, Best / `sigma67__ytmusicapi-909_interface` (OpenAI billing).
+- [ ] **Two cells incomplete:** A / `copier-org__copier-2646`, Best / `sigma67__ytmusicapi-909_interface` (OpenAI billing). Not filled with placeholders. Retry: `python3 scripts/rerun_failed.py --config A --run` and `--config Best --run` once credits exist.
 - [x] `traces/` contains Best `decisions.jsonl` (four complete Best tasks).
-- [ ] Brier vs [PREDICTIONS.md](./PREDICTIONS.md): optional; not computed in this submission.
+- [x] Brier vs [PREDICTIONS.md](./PREDICTIONS.md): `python3 scripts/brier.py` → **0.0189** (see [FAILURES.md](./FAILURES.md)). All three predicted plugin incidents: `happened: no`.
 
 ## Live Pi / Harbor
 
@@ -21,7 +21,9 @@ Disclosed caps and incomplete rubric rows.
 ## Product limits
 
 - [x] Fresh-context **child routing** on a cold-cache spec snapshot (`*.execution.json`). Harbor `--print` still does not spawn a second Pi OS process.
-- [x] `quiet_turns` and `latency_target_p95_ms_per_llm_call` are applied in `applyPolicy` / Engine A.
+- [x] `quiet_turns` and `latency_target_p95_ms_per_llm_call` are applied in `applyPolicy`.
+- [x] Step-up (≥2 signals → strong) is enforced in `applyPolicy`, not in Engine A/B.
+- [x] Explicit cold-cache preference: `cold_cache.prefer_cheaper` in policy; cost-model veto only when stay is warm.
 - [x] Per-call `durationMs` copied into `usage_reported.latencyMs`; `report.py` also scrapes Pi session JSONL.
 - [ ] Engine B LLM advisor optional; Best eval used **Engine A** (`ROUTED_HARNESS_ENGINE=engine-a`).
 - [ ] Config A counterfactual is labelled an **estimate** (same token mix at strong prices), not a Config A replay.

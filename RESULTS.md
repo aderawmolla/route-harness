@@ -8,7 +8,9 @@ Ids: [HELDOUT.md](./HELDOUT.md) only. No other tasks.
 
 **Where Best did worse than A:** Best **pass rate 0/5** vs A **1/5**. Best spend is lower because sessions stayed on economy / ended early, not because routing solved more tasks. **Do not treat Best as a quality win.**
 
-**Incomplete cells (still listed):** A/`copier-org__copier-2646` and Best/`sigma67__ytmusicapi-909_interface` — OpenAI *no credits remaining* on `gpt-5.5`; `n_input_tokens` = 0. Cost treated as **0**. Rows still present so no HELDOUT id is missing.
+**Incomplete cells (still listed):** A/`copier-org__copier-2646` and Best/`sigma67__ytmusicapi-909_interface` — OpenAI *no credits remaining* on `gpt-5.5`; `n_input_tokens` = 0. Cost treated as **0**. Rows still present so no HELDOUT id is missing. These two cells were **not** invented or rerun; filling them needs working OpenAI billing (`python3 scripts/rerun_failed.py --config A|Best --run`).
+
+**Plugin vs this table:** Harbor trials below were collected before policy v3 (step-up moved into `applyPolicy`; explicit `cold_cache.prefer_cheaper`). Numbers were not regenerated.
 
 **Median LLM-call latency:** Pi `durationMs` scraped from session JSONL by `report.py` (Harbor `result.json` has no per-call latency). Values below are median of those samples per config’s five newest trials.
 

@@ -8,9 +8,9 @@ Both engines implement `RoutingEngine` in `src/engine/interface.ts`:
 
 `advise(sessionState) → { provider, modelId, effort, confidence, reason }`
 
-Advice only. Engine A (`src/engine/engine-a.ts`) is deterministic: path hints, first-turn keywords, step-up on ≥2 signals, step-down when signals are quiet. No LLM. Engine B (`src/engine/engine-b.ts`) calls a hosted advisor (Pi `classify()` if Jev is in the catalog, otherwise a short Gemini Flash-Lite HTTP call). Its tokens, latency and dollars are recorded on the decision via `onUsage`. Swap with `ROUTED_HARNESS_ENGINE=engine-a|engine-b`. Policy does not change.
+Advice only. Engine A (`src/engine/engine-a.ts`) is deterministic: path hints, first-turn keywords, step-down when signals are quiet. No LLM. Engine B (`src/engine/engine-b.ts`) calls a hosted advisor (Pi `classify()` if Jev is in the catalog, otherwise a short Gemini Flash-Lite HTTP call). Its tokens, latency and dollars are recorded on the decision via `onUsage`. Swap with `ROUTED_HARNESS_ENGINE=engine-a|engine-b`. Policy does not change.
 
-Floors, no-switch, cost ceiling and step-down veto live in `src/policy/apply.ts` and `src/routing/decide.ts`, **after** `advise()`. An engine cannot go below a path floor. Task text is not an input to the floor matcher.
+Floors, **step-up** (≥2 live signals → strong), no-switch, cost ceiling, **cold-cache prefer-cheaper**, and step-down veto live in `src/policy/apply.ts` and `src/routing/decide.ts`, **after** `advise()`. An engine cannot go below a path floor or skip a step-up. Task text is not an input to the floor matcher.
 
 ## Two routing levels
 
@@ -27,7 +27,7 @@ Before any accepted model change, `src/cost/estimator.ts` logs **stay** and **sw
 - Cache is **never** assumed to transfer across providers or model ids (`cross_provider_cache: false`).
 - Prices: `config/model_prices.yaml`, sourced 2026-12-11 from Anthropic and OpenAI pricing pages. Refusing to invent a missing row.
 
-A step-down is vetoed when `switch.usd ≥ stay.usd` (`step_down.cost_model_may_veto`). Step-up and path floors still switch when more expensive.
+A step-down is vetoed when `switch.usd ≥ stay.usd` **and** the stay cache is still **warm** (`step_down.cost_model_may_veto`). If stay is already cold, policy prefers the cheaper model (`cold_cache.prefer_cheaper`) and decide() does not apply that veto. Step-up and path floors still switch when more expensive.
 
 ## What a switch loses
 

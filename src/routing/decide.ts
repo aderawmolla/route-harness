@@ -59,7 +59,8 @@ export async function decide(input: DecideInput): Promise<DecideResult> {
 		isStepDown &&
 		policy.step_down.cost_model_may_veto &&
 		estimates.switchEstimate &&
-		!estimates.switchPays
+		!estimates.switchPays &&
+		estimates.stay.cacheWarm
 	) {
 		selected.provider = state.current!.provider;
 		selected.modelId = state.current!.modelId;

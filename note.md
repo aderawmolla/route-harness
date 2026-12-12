@@ -71,7 +71,7 @@ npm test
 
 | Purpose |
 |--------|
-| Builds `dist/extension.js`, type-checks tests, runs 25 unit/integration tests (policy, engines, cost, `/route`). Best eval needs `dist/extension.js` to exist. |
+| Builds `dist/extension.js`, type-checks tests, runs the Node suite under `tests/` (policy, engines, cost, `/route`, cold-cache, policy step-up). Best eval needs `dist/extension.js` to exist. |
 
 If tests fail, fix before running `--config Best`.
 
@@ -162,7 +162,7 @@ python3 scripts/brier.py
 
 | Purpose |
 |--------|
-| Compares `PREDICTIONS.md` vs `FAILURES.md` (optional scoring). |
+| Brier score of `PREDICTIONS.md` vs `FAILURES.md` (Brier 1950). Held-out result: **0.0189** (three plugin scenarios, all `happened: no`). Do not change PREDICTIONS.md probabilities after the first Harbor run. |
 
 Copy Best routing JSONL from job logs into `traces/` if your rubric asks for committed traces. Update `FAILURES.md` from real incidents.
 

@@ -29,6 +29,10 @@ export interface Policy {
 		quiet_turns: number;
 		cost_model_may_veto: true;
 	};
+	/** When the stay prefix is cold, prefer the cheapest model still at/above the path floor. */
+	cold_cache: {
+		prefer_cheaper: boolean;
+	};
 	no_switch: Array<"during_compaction" | "routing_disabled" | "same_model">;
 	cross_provider_cache: false;
 	subtask: {

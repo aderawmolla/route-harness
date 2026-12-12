@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { estimateCall, stayAndSwitch, whatSwitchLoses } from "../src/cost/estimator.js";
+import { estimateCall, stayAndSwitch, stayCacheIsCold, whatSwitchLoses } from "../src/cost/estimator.js";
 import { DEFAULT_PRICES, priceFor } from "../src/cost/prices.js";
 import { cache, cheap, sonnet } from "./helpers.js";
 
@@ -73,6 +73,33 @@ describe("stay vs switch", () => {
 			nowMs: Date.now(),
 		});
 		assert.equal(est.cacheWarm, false);
+	});
+
+	it("treats compaction, missing write, and expired TTL as a cold stay cache", () => {
+		assert.equal(stayCacheIsCold(cache({ warm: false })), true);
+		assert.equal(
+			stayCacheIsCold(
+				cache({
+					warm: true,
+					compactionReset: true,
+					lastWriteTs: new Date().toISOString(),
+					ttlSeconds: 1800,
+				}),
+			),
+			true,
+		);
+		assert.equal(
+			stayCacheIsCold(
+				cache({
+					warm: true,
+					provider: "openai",
+					modelId: "gpt-5.5",
+					lastWriteTs: new Date().toISOString(),
+					ttlSeconds: 1800,
+				}),
+			),
+			false,
+		);
 	});
 
 	it("names what a model switch loses", () => {

@@ -29,5 +29,15 @@ export function loadPolicy(explicitPath?: string): Policy {
 	if (!isPolicy(parsed)) {
 		throw new Error(`Policy at ${path} failed validation`);
 	}
-	return applyEvalPoolEnv(parsed);
+	const loaded = parsed as Policy;
+	const merged: Policy = {
+		...DEFAULT_POLICY,
+		...loaded,
+		step_up: { ...DEFAULT_POLICY.step_up, ...loaded.step_up },
+		step_down: { ...DEFAULT_POLICY.step_down, ...loaded.step_down },
+		cold_cache: { ...DEFAULT_POLICY.cold_cache, ...loaded.cold_cache },
+		subtask: { ...DEFAULT_POLICY.subtask, ...loaded.subtask },
+		tiers: { ...DEFAULT_POLICY.tiers, ...loaded.tiers },
+	};
+	return applyEvalPoolEnv(merged);
 }

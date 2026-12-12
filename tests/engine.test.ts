@@ -15,18 +15,21 @@ describe("engines share one interface and cannot lower a floor", () => {
 		assert.equal(advice.modelId, "gemini-2.5-flash-lite");
 	});
 
-	it("engine-a steps up when two signals are live", async () => {
+	it("policy steps up when two signals are live even if engine-a stays cheap", async () => {
 		const engine = createEngineA(DEFAULT_POLICY);
-		const advice = await engine.advise(
-			state({
-				turnIndex: 3,
-				activeSignalCount: 2,
-				signals: { ...emptySignals(), failedCommand: 1, failingTests: 1 },
-			}),
-		);
+		const session = state({
+			turnIndex: 3,
+			taskText: "continue the quiet refactor",
+			current: { provider: "google", modelId: "gemini-2.5-flash-lite", effort: "low" },
+			activeSignalCount: 2,
+			signals: { ...emptySignals(), failedCommand: 1, failingTests: 1 },
+		});
+		const advice = await engine.advise(session);
 		assert.ok(advice);
-		assert.equal(advice.modelId, "gpt-5.5");
-		assert.match(advice.reason, /step_up/);
+		assert.notEqual(advice.reason.includes("step_up"), true);
+		const decision = applyPolicy(DEFAULT_POLICY, session, advice);
+		assert.equal(decision.model.modelId, "gpt-5.5");
+		assert.equal(decision.rule, "step_up.require_signal_count");
 	});
 
 	it("swapping engine-b in does not change policy floors", async () => {

@@ -1,3 +1,4 @@
+import { stayCacheIsCold } from "../cost/estimator.js";
 import { exceedsLatencyTarget } from "../cost/latency.js";
 import type { ModelRef, RouteAdvice, SessionState } from "../core/types.js";
 import type { AllowedModel, Policy, PolicyDecision, PathFloor } from "./types.js";
@@ -92,7 +93,8 @@ function currentModel(policy: Policy, current: ModelRef | null): AllowedModel {
 
 /**
  * Policy is applied AFTER the engine. The engine may raise a tier.
- * Nothing in the engine output, and nothing in the task instruction, may lower a path floor.
+ * Nothing in the engine output, and nothing in the task instruction, may lower a path floor
+ * or skip a step-up. Cold-cache prefer-cheaper cannot go below the floor either.
  */
 export function applyPolicy(
 	policy: Policy,
@@ -155,17 +157,49 @@ export function applyPolicy(
 		accepted = false;
 	}
 
+	// Step-up lives here, not in engines: ≥N live signals raise to strong.
+	if (state.activeSignalCount >= policy.step_up.require_signal_count) {
+		const strong = strongestModel(policy);
+		if (tierRank(policy, chosen.tier) < tierRank(policy, strong.tier)) {
+			chosen = strong;
+			effort = raiseEffort(policy, chosen, "high");
+			accepted = false;
+		}
+		rule = "step_up.require_signal_count";
+	}
+
+	const cacheCold = stayCacheIsCold(state.cache);
 	const steppingDown = tierRank(policy, chosen.tier) < tierRank(policy, stay.tier);
 	const latencyRelief =
 		exceedsLatencyTarget(state.recentLatenciesMs, policy.latency_target_p95_ms_per_llm_call) &&
 		state.activeSignalCount === 0;
-	if (steppingDown && !quietTurnsMet(policy, state) && !latencyRelief) {
+	if (steppingDown && !quietTurnsMet(policy, state) && !latencyRelief && !cacheCold) {
 		chosen = stay;
 		effort = stayEffort;
 		rule = "step_down.quiet_turns_not_met";
 		accepted = false;
+	} else if (steppingDown && cacheCold && !quietTurnsMet(policy, state) && !latencyRelief) {
+		rule = "cold_cache.prefer_cheaper";
 	} else if (steppingDown && latencyRelief && !quietTurnsMet(policy, state)) {
 		rule = "latency_target_p95_ms_per_llm_call";
+	}
+
+	// Explicit cold-cache preference: rewrite the prefix on the cheapest allowed
+	// model. Path floors and step-up already ran; this cannot go below the floor.
+	if (
+		policy.cold_cache.prefer_cheaper &&
+		cacheCold &&
+		state.current !== null &&
+		state.activeSignalCount < policy.step_up.require_signal_count &&
+		tierRank(policy, chosen.tier) > tierRank(policy, floorTier)
+	) {
+		const cheaper = cheapestInTier(policy, floorTier);
+		if (cheaper.id !== chosen.id) {
+			chosen = cheaper;
+			effort = raiseEffort(policy, chosen, cheaper.defaultEffort);
+			rule = "cold_cache.prefer_cheaper";
+			accepted = false;
+		}
 	}
 
 	if (chosen.id === stay.id && effort === stayEffort) {

@@ -2,10 +2,10 @@ import type { Policy } from "./types.js";
 
 /**
  * Canonical policy. POLICY.md and policy.yaml must describe this object.
- * Version 2 is the implemented policy (scaffold was version 1, YAML-only).
+ * Version 3: step-up is enforced in applyPolicy; cold-cache prefer-cheaper is explicit.
  */
 export const DEFAULT_POLICY: Policy = {
-	policy_version: 2,
+	policy_version: 3,
 	allowed_models: [
 		{
 			id: "openai/gpt-5.5",
@@ -53,6 +53,9 @@ export const DEFAULT_POLICY: Policy = {
 		require_quiet_signals: true,
 		quiet_turns: 2,
 		cost_model_may_veto: true,
+	},
+	cold_cache: {
+		prefer_cheaper: true,
 	},
 	no_switch: ["during_compaction", "routing_disabled", "same_model"],
 	cross_provider_cache: false,

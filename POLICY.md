@@ -2,7 +2,7 @@
 
 This is the human version of [policy.yaml](./policy.yaml). You do not need to read the code to use it.
 
-**Policy version:** 2
+**Policy version:** 3
 
 Copperline runs this on Pi. The router may *suggest* a model. This policy is the last word.
 
@@ -42,6 +42,8 @@ Move to a stronger model when **at least two** of these are true in the current 
 - the same file region was edited three times without progress
 - turns passed with no file progress
 
+This is enforced in **policy** (`applyPolicy`), after the engine. An engine that recommends economy cannot skip the step-up.
+
 ## Step down
 
 Move to a cheaper model only when **all** of these hold:
@@ -53,6 +55,10 @@ Move to a cheaper model only when **all** of these hold:
 **Latency:** if the p95 LLM-call latency of this session is above **60 seconds** *and* signals are quiet, we **may** step down even before `quiet_turns` is reached (`latency_target_p95_ms_per_llm_call`). This never overrides a path floor.
 
 If rewriting the prompt on the cheap model would cost more than staying on the warm expensive prefix, we **stay**. That is deliberate.
+
+## Cold cache
+
+When the stay prefix is **cold** (never written, TTL expired, or compaction reset), we **prefer the cheaper model** at or above the path floor (`cold_cache.prefer_cheaper`). You are already paying a cache-write, so staying on the expensive model has no cache-read advantage. This never overrides a path floor or a step-up. A **warm** stay still requires quiet turns (or the latency exception) before a step-down, and the cost model may veto that step-down.
 
 ## No-switch rules
 

@@ -68,6 +68,32 @@ describe("decide", () => {
 		}
 	});
 
+	it("does not veto a step-down when the stay cache is already cold", async () => {
+		const engine = createEngineA(DEFAULT_POLICY);
+		const result = await decide({
+			policy: DEFAULT_POLICY,
+			prices: DEFAULT_PRICES,
+			engine,
+			state: state({
+				turnIndex: 5,
+				activeSignalCount: 0,
+				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 2 },
+				current: sonnet(),
+				prefixTokens: 200_000,
+				cache: cache({
+					warm: false,
+					compactionReset: true,
+					provider: "openai",
+					modelId: "gpt-5.5",
+				}),
+				taskText: "quiet",
+			}),
+		});
+		assert.notEqual(result.record.policy_rule, "step_down.cost_model_veto");
+		assert.equal(result.selected.modelId, "gemini-2.5-flash-lite");
+		assert.equal(result.switched, true);
+	});
+
 	it("writes a sub-task spec without rewriting the parent task text", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "rh-sub-"));
 		const engine = createEngineA(DEFAULT_POLICY);

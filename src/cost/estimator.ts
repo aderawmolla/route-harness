@@ -21,6 +21,11 @@ function cacheStillWarm(cache: CacheAssumptions, nowMs: number, ttlSeconds: numb
 	return Number.isFinite(age) && age >= 0 && age < ttlSeconds * 1000;
 }
 
+/** True when stay cannot assume a cheap cache-read (never written, TTL, compaction). */
+export function stayCacheIsCold(cache: CacheAssumptions, nowMs = Date.now()): boolean {
+	return !cacheStillWarm(cache, nowMs, cache.ttlSeconds ?? 0);
+}
+
 /**
  * Stay vs switch. Cache is never assumed to transfer across providers or model ids.
  * Compaction is a cache reset. Effort-only change on the same model is treated as stay

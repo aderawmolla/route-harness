@@ -4,7 +4,7 @@ import { applyPolicy, pathHitsFloor, floorForPaths } from "../src/policy/apply.j
 import { DEFAULT_POLICY } from "../src/policy/defaults.js";
 import { applyEvalPoolEnv } from "../src/policy/eval-pool.js";
 import { loadPolicy } from "../src/policy/load.js";
-import { cheapAdvice, luna, state } from "./helpers.js";
+import { cache, cheapAdvice, luna, state } from "./helpers.js";
 
 describe("path floors", () => {
 	it("matches payments/ as a directory segment, including src/payments/", () => {
@@ -102,6 +102,13 @@ describe("quiet turns and latency policy", () => {
 				current: { provider: "openai", modelId: "gpt-5.5", effort: "medium" },
 				activeSignalCount: 0,
 				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 0 },
+				cache: cache({
+					warm: true,
+					provider: "openai",
+					modelId: "gpt-5.5",
+					lastWriteTs: new Date().toISOString(),
+					ttlSeconds: 1800,
+				}),
 			}),
 			cheapAdvice(),
 		);
@@ -117,11 +124,67 @@ describe("quiet turns and latency policy", () => {
 				activeSignalCount: 0,
 				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 0 },
 				recentLatenciesMs: [70_000, 80_000, 90_000],
+				cache: cache({
+					warm: true,
+					provider: "openai",
+					modelId: "gpt-5.5",
+					lastWriteTs: new Date().toISOString(),
+					ttlSeconds: 1800,
+				}),
 			}),
 			cheapAdvice(),
 		);
 		assert.equal(decision.rule, "latency_target_p95_ms_per_llm_call");
 		assert.equal(decision.model.modelId, "gemini-2.5-flash-lite");
+	});
+
+	it("enforces step-up in policy even when the engine recommends economy", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({
+				current: { provider: "google", modelId: "gemini-2.5-flash-lite", effort: "low" },
+				activeSignalCount: 2,
+				signals: { failedCommand: 1, failingTests: 1, repeatedRegionEdits: 0, turnsWithoutProgress: 0 },
+			}),
+			cheapAdvice(),
+		);
+		assert.equal(decision.rule, "step_up.require_signal_count");
+		assert.equal(decision.model.modelId, "gpt-5.5");
+		assert.equal(decision.acceptedEngineAdvice, false);
+	});
+
+	it("prefers cheaper when the stay cache is cold, without dropping a path floor", () => {
+		const coldStay = applyPolicy(
+			DEFAULT_POLICY,
+			state({
+				current: { provider: "openai", modelId: "gpt-5.5", effort: "medium" },
+				activeSignalCount: 0,
+				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 0 },
+				cache: cache({ warm: false, compactionReset: true }),
+			}),
+			{
+				provider: "openai",
+				modelId: "gpt-5.5",
+				effort: "medium",
+				confidence: 0.5,
+				reason: "engine stay",
+			},
+		);
+		assert.equal(coldStay.rule, "cold_cache.prefer_cheaper");
+		assert.equal(coldStay.model.modelId, "gemini-2.5-flash-lite");
+
+		const floored = applyPolicy(
+			DEFAULT_POLICY,
+			state({
+				touchedPaths: ["src/payments/refunds.py"],
+				current: { provider: "openai", modelId: "gpt-5.5", effort: "medium" },
+				activeSignalCount: 0,
+				cache: cache({ warm: false, compactionReset: true }),
+			}),
+			cheapAdvice(),
+		);
+		assert.equal(floored.model.tier, "strong");
+		assert.match(floored.rule, /path_floor|step_up/);
 	});
 });
 

@@ -1,7 +1,7 @@
 # Machine-readable policy. Human text: POLICY.md
 # Eval pool matches Harbor A/B (override with ROUTED_CONFIG_*).
 # Strong: OpenAI gpt-5.5. Economy: Gemini 2.5 Flash-Lite. ≥3× on input and output.
-policy_version: 2
+policy_version: 3
 
 allowed_models:
   - id: openai/gpt-5.5
@@ -46,6 +46,9 @@ step_down:
   require_quiet_signals: true
   quiet_turns: 2
   cost_model_may_veto: true
+
+cold_cache:
+  prefer_cheaper: true
 
 no_switch:
   - during_compaction

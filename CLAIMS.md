@@ -15,6 +15,8 @@ Each claim is limited to what the cited file actually shows. Confidence is 1 (gu
 | C9 | Routing will save money or raise pass rate on the held-out SWE-rebench list. | 2 | [RESULTS.md](./RESULTS.md): Best spend ≪ A on completed rows; pass rate 0 on B/Best, 1/5 on A. No accuracy win shown. |
 | C10 | Harbor Best trials load this extension. | 4 | `adapters/routed_pi.py`; four Best trials with `agent/routed-harness/decisions.jsonl`. |
 | C11 | Pi 1.8.0's bundled `openai.json` has `promptCache: null` for `gpt-6-luna`, while OpenAI's 2026 pricing page lists 30‑minute cache writes at 1.25× uncached input. We priced from the public page, not from Pi's null. | 4 | `node_modules/@earendil-works/pi-ai/dist/providers/data/openai.json`; https://developers.openai.com/api/docs/pricing opened 2026-12-11; `config/model_prices.yaml` `cache_ttl_seconds: 1800` |
+| C12 | Step-up (≥2 live signals → strong) is applied in `applyPolicy`, so a cheap engine answer cannot skip it. | 4 | `tests/policy.test.ts`; `tests/engine.test.ts` |
+| C13 | A cold stay cache prefers the cheaper model at or above the path floor; a warm stay still requires quiet turns / may be cost-vetoed. | 4 | `tests/policy.test.ts`; `tests/decide.test.ts`; `src/policy/apply.ts` |
 
 Weakest claim: **C9** (and C10). C9 is intentionally low. Do not quote a savings percentage.
 
