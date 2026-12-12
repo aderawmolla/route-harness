@@ -133,6 +133,33 @@ def usage_of(trial: Path) -> dict[str, float]:
                 out["output"] += float(usage["output"])
             if usage.get("costUsd"):
                 out["cost"] += float(usage["costUsd"])
+    if not out["latency_ms"]:
+        for session in trial.rglob("*.jsonl"):
+            name = str(session).replace("\\", "/")
+            if session.name == "decisions.jsonl":
+                continue
+            if "pi/sessions" not in name and not name.endswith("agent/pi.txt"):
+                continue
+            try:
+                text = session.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            for line in text.splitlines():
+                if "durationMs" not in line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                msg = rec.get("message") if isinstance(rec, dict) else None
+                dur = msg.get("durationMs") if isinstance(msg, dict) else None
+                if dur is None and isinstance(rec, dict):
+                    dur = rec.get("durationMs")
+                if dur is not None:
+                    try:
+                        out["latency_ms"].append(float(dur))
+                    except (TypeError, ValueError):
+                        pass
     return out
 
 

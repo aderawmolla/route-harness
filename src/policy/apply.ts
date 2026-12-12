@@ -1,6 +1,12 @@
+import { exceedsLatencyTarget } from "../cost/latency.js";
 import type { ModelRef, RouteAdvice, SessionState } from "../core/types.js";
 import type { AllowedModel, Policy, PolicyDecision, PathFloor } from "./types.js";
 import type { ReasoningEffort, TierName } from "../core/types.js";
+
+export function quietTurnsMet(policy: Policy, state: SessionState): boolean {
+	if (!policy.step_down.require_quiet_signals) return true;
+	return state.activeSignalCount === 0 && state.signals.turnsWithoutProgress >= policy.step_down.quiet_turns;
+}
 
 const EFFORT_RANK: Record<ReasoningEffort, number> = {
 	off: 0,
@@ -147,6 +153,19 @@ export function applyPolicy(
 		effort = raiseEffort(policy, chosen, effort);
 		rule = `path_floor.${floor?.pathPrefix ?? floorTier}`;
 		accepted = false;
+	}
+
+	const steppingDown = tierRank(policy, chosen.tier) < tierRank(policy, stay.tier);
+	const latencyRelief =
+		exceedsLatencyTarget(state.recentLatenciesMs, policy.latency_target_p95_ms_per_llm_call) &&
+		state.activeSignalCount === 0;
+	if (steppingDown && !quietTurnsMet(policy, state) && !latencyRelief) {
+		chosen = stay;
+		effort = stayEffort;
+		rule = "step_down.quiet_turns_not_met";
+		accepted = false;
+	} else if (steppingDown && latencyRelief && !quietTurnsMet(policy, state)) {
+		rule = "latency_target_p95_ms_per_llm_call";
 	}
 
 	if (chosen.id === stay.id && effort === stayEffort) {

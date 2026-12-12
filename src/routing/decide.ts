@@ -11,7 +11,7 @@ import type { PriceTable } from "../cost/prices.js";
 import type { RoutingEngine } from "../engine/interface.js";
 import { applyPolicy } from "../policy/apply.js";
 import type { Policy } from "../policy/types.js";
-import { writeSubtaskSpec } from "./subtask.js";
+import { childStateFromSpec, writeSubtaskExecution, writeSubtaskSpec } from "./subtask.js";
 
 export interface DecideInput {
 	policy: Policy;
@@ -84,6 +84,33 @@ export async function decide(input: DecideInput): Promise<DecideResult> {
 		const spec = writeSubtaskSpec(state, input.subtaskDir);
 		subtaskSpecPath = spec.path;
 		level = "subtask";
+		const child = childStateFromSpec(state, spec);
+		child.engineId = engine.id;
+		const childApplied = applyPolicy(policy, child, advice);
+		const childSelected: ModelRef = {
+			provider: childApplied.model.provider,
+			modelId: childApplied.model.modelId,
+			effort: childApplied.effort,
+		};
+		const childCost = stayAndSwitch(prices, {
+			target: childSelected,
+			previous: null,
+			prefixTokens: child.prefixTokens,
+			cache: child.cache,
+		});
+		writeSubtaskExecution(input.subtaskDir, spec, {
+			parent_session_id: state.sessionId,
+			parent_turn_index: state.turnIndex,
+			spec_path: spec.path,
+			routing_level: "subtask",
+			context: "fresh: spec markdown only; parent messages and prompt-cache not copied",
+			selected: childSelected,
+			policy_rule: childApplied.rule,
+			stay_estimate: childCost.stay,
+			switch_estimate: childCost.switchEstimate,
+			spawned_agent: false,
+			note: "Child routing ran on a cold-cache snapshot. Harbor --print does not fork a second Pi process; set ROUTED_SUBTASK_SPAWN=1 for a host spawn.",
+		});
 	}
 
 	const cache: CacheAssumptions = { ...state.cache };

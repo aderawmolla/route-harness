@@ -1,5 +1,6 @@
+import { exceedsLatencyTarget } from "../cost/latency.js";
 import type { RouteAdvice, SessionState } from "../core/types.js";
-import { cheapestModel, floorForPaths, strongestModel, modelsInTier } from "../policy/apply.js";
+import { cheapestModel, floorForPaths, modelsInTier, quietTurnsMet, strongestModel } from "../policy/apply.js";
 import type { Policy } from "../policy/types.js";
 import type { RoutingEngine } from "./interface.js";
 
@@ -14,7 +15,8 @@ const SIMPLE_HINT = /\b(typo|rename|comment|docs?|readme|lint|format|whitespace)
  * 1. Sensitive-path hint: if we already touched payments/ or auth/, recommend strong.
  * 2. Step-up: two or more live signals → one tier above current (or strong if already standard).
  * 3. First-turn complexity: hard keywords → strong; otherwise economy.
- * 4. Step-down: signals quiet and we are above economy → cheapest. Cost veto happens in policy/decide, not here.
+ * 4. Step-down: signals quiet for policy.quiet_turns, or p95 latency above target while quiet → cheapest.
+ *    Cost veto happens in policy/decide, not here.
  */
 export function createEngineA(policy: Policy): RoutingEngine {
 	return {
@@ -76,17 +78,30 @@ export function createEngineA(policy: Policy): RoutingEngine {
 				};
 			}
 
-			if (
-				state.activeSignalCount === 0 &&
+			const aboveEconomy =
 				state.current &&
-				(state.current.provider !== cheap.provider || state.current.modelId !== cheap.modelId)
-			) {
+				(state.current.provider !== cheap.provider || state.current.modelId !== cheap.modelId);
+			if (aboveEconomy && quietTurnsMet(policy, state)) {
 				return {
 					provider: cheap.provider,
 					modelId: cheap.modelId,
 					effort: cheap.defaultEffort,
 					confidence: 0.6,
 					reason: "engine-a: step_down quiet-signals recommend economy",
+					wantSubtask: state.prefixTokens >= policy.subtask.min_prefix_tokens,
+				};
+			}
+			if (
+				aboveEconomy &&
+				exceedsLatencyTarget(state.recentLatenciesMs, policy.latency_target_p95_ms_per_llm_call) &&
+				state.activeSignalCount === 0
+			) {
+				return {
+					provider: cheap.provider,
+					modelId: cheap.modelId,
+					effort: cheap.defaultEffort,
+					confidence: 0.65,
+					reason: `engine-a: latency_target_p95 (p95 > ${policy.latency_target_p95_ms_per_llm_call}ms)`,
 					wantSubtask: state.prefixTokens >= policy.subtask.min_prefix_tokens,
 				};
 			}

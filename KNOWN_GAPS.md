@@ -20,15 +20,17 @@ Disclosed caps and incomplete rubric rows.
 
 ## Product limits
 
-- [ ] Fresh-context sub-tasks: spec only; Harbor does not fork a second Pi session.
+- [x] Fresh-context **child routing** on a cold-cache spec snapshot (`*.execution.json`). Harbor `--print` still does not spawn a second Pi OS process.
+- [x] `quiet_turns` and `latency_target_p95_ms_per_llm_call` are applied in `applyPolicy` / Engine A.
+- [x] Per-call `durationMs` copied into `usage_reported.latencyMs`; `report.py` also scrapes Pi session JSONL.
 - [ ] Engine B LLM advisor optional; Best eval used **Engine A** (`ROUTED_HARNESS_ENGINE=engine-a`).
-- [ ] Config A counterfactual reprices token counts; not a full Config A replay.
+- [ ] Config A counterfactual is labelled an **estimate** (same token mix at strong prices), not a Config A replay.
 - [ ] Floors: `payments/` and `auth/` only.
 
 ## Security / runtime
 
 - [x] Eval via Harbor Docker; keys in `.env` only (gitignored).
 - [x] **`runs/` must be committed** (final deliverable 5). Autograder matches RESULTS to Harbor `result.json` / verifier.
-- [ ] **Median LLM-call latency** is **null** in RESULTS: Harbor `agent_result` has no per-call latency; Pi session JSONL has `durationMs` on some messages but `report.py` does not scrape it. Wall-clock per **task** is present.
-- [ ] **Receipt** is computed in-plugin (`src/receipt/build.ts`) and shown via `/route` / UI notify. Harbor `runs/Best/` does not contain a separate `receipt.json`; mix/cost/switches are in `traces/` JSONL and `result.json`.
+- [x] Plugin writes `.pi/routed-harness/receipt.json` (estimate vs actual labelled). New Harbor jobs harvest it; older `runs/Best/` folders predate this file.
+- [ ] Held-out **RESULTS.md** median latency may still be null on older trials recorded before `durationMs` was wired; `report.py` now scrapes Pi `durationMs` when present.
 - [ ] Two cells incomplete (OpenAI credits): A/copier, Best/sigma. Still listed in RESULTS so no id is missing.

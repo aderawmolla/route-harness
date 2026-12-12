@@ -94,6 +94,37 @@ describe("applyPolicy after the engine", () => {
 	});
 });
 
+describe("quiet turns and latency policy", () => {
+	it("blocks a step-down until quiet_turns are met", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({
+				current: { provider: "openai", modelId: "gpt-5.5", effort: "medium" },
+				activeSignalCount: 0,
+				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 0 },
+			}),
+			cheapAdvice(),
+		);
+		assert.equal(decision.rule, "step_down.quiet_turns_not_met");
+		assert.equal(decision.model.modelId, "gpt-5.5");
+	});
+
+	it("allows a latency-target step-down when p95 exceeds the policy cap", () => {
+		const decision = applyPolicy(
+			DEFAULT_POLICY,
+			state({
+				current: { provider: "openai", modelId: "gpt-5.5", effort: "medium" },
+				activeSignalCount: 0,
+				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 0 },
+				recentLatenciesMs: [70_000, 80_000, 90_000],
+			}),
+			cheapAdvice(),
+		);
+		assert.equal(decision.rule, "latency_target_p95_ms_per_llm_call");
+		assert.equal(decision.model.modelId, "gemini-2.5-flash-lite");
+	});
+});
+
 describe("loadPolicy", () => {
 	it("loads policy.yaml from the repo root", () => {
 		const prev = {

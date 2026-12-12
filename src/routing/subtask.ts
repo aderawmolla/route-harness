@@ -10,7 +10,7 @@ export interface SubtaskSpec {
 
 /**
  * Fresh-context sub-task: write a self-contained spec. Do not rewrite the parent transcript.
- * The parent session keeps its messages. A later Harbor/interactive fork can start from this file.
+ * A child routing pass then runs on a cold-cache snapshot of this spec (see childStateFromSpec).
  */
 export function writeSubtaskSpec(state: SessionState, destDir: string): SubtaskSpec {
 	const id = `subtask-${state.sessionId}-${state.turnIndex}`;
@@ -39,4 +39,41 @@ export function writeSubtaskSpec(state: SessionState, destDir: string): SubtaskS
 	].join("\n");
 	writeFileSync(path, markdown, "utf8");
 	return { id, path, markdown };
+}
+
+/** Cold-cache child session: spec is the only prompt; parent history is not copied. */
+export function childStateFromSpec(parent: SessionState, spec: SubtaskSpec): SessionState {
+	const prefixTokens = Math.max(1, Math.ceil(spec.markdown.length / 4));
+	return {
+		...parent,
+		turnIndex: 0,
+		taskText: spec.markdown,
+		prefixTokens,
+		current: null,
+		compacting: false,
+		compactedSinceLastCall: true,
+		spendUsd: 0,
+		recentLatenciesMs: [],
+		cache: {
+			warm: false,
+			provider: null,
+			modelId: null,
+			prefixTokens,
+			ttlSeconds: parent.cache.ttlSeconds,
+			lastWriteTs: null,
+			compactionReset: true,
+			crossModelCache: false,
+		},
+	};
+}
+
+export function writeSubtaskExecution(
+	destDir: string,
+	spec: SubtaskSpec,
+	payload: Record<string, unknown>,
+): string {
+	mkdirSync(destDir, { recursive: true });
+	const path = join(destDir, `${spec.id}.execution.json`);
+	writeFileSync(path, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+	return path;
 }

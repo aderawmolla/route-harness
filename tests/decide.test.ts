@@ -20,6 +20,7 @@ describe("decide", () => {
 			state: state({
 				turnIndex: 4,
 				activeSignalCount: 0,
+				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 2 },
 				current: sonnet(),
 				prefixTokens: 20_000,
 				cache: cache({
@@ -47,6 +48,7 @@ describe("decide", () => {
 			state: state({
 				turnIndex: 5,
 				activeSignalCount: 0,
+				signals: { failedCommand: 0, failingTests: 0, repeatedRegionEdits: 0, turnsWithoutProgress: 2 },
 				current: sonnet(),
 				prefixTokens: 200_000,
 				cache: cache({
@@ -85,6 +87,10 @@ describe("decide", () => {
 			const body = readFileSync(result.subtaskSpecPath, "utf8");
 			assert.match(body, /Self-contained/);
 			assert.match(body, /parent instruction must survive/);
+			const execPath = result.subtaskSpecPath.replace(/\.md$/, ".execution.json");
+			const exec = JSON.parse(readFileSync(execPath, "utf8")) as { routing_level: string; selected: { modelId: string } };
+			assert.equal(exec.routing_level, "subtask");
+			assert.ok(exec.selected.modelId);
 		}
 		assert.equal(original, "parent instruction must survive");
 	});

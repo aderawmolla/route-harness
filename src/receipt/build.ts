@@ -74,15 +74,22 @@ export function formatReceipt(receipt: TaskReceipt): string {
 	const mix = Object.entries(receipt.modelMix)
 		.map(([k, n]) => `${k}×${n}`)
 		.join(", ");
+	const delta = receipt.actualUsd - receipt.estimatedUsd;
+	const drift =
+		receipt.estimatedUsd === 0 && receipt.actualUsd === 0
+			? "n/a (no billed usage yet)"
+			: `actual − estimate = $${delta.toFixed(4)} (${delta >= 0 ? "actual higher" : "actual lower"})`;
 	return [
 		`routed-harness receipt  policy v${receipt.policyVersion}  engine ${receipt.engineId}`,
 		`outcome ${receipt.outcome}  switches ${receipt.switches}`,
 		`models: ${mix || "(none)"}`,
-		`estimated $${receipt.estimatedUsd.toFixed(4)}  actual $${receipt.actualUsd.toFixed(4)}`,
+		`ESTIMATE (sum of stay-or-switch next-call USD, before the call): $${receipt.estimatedUsd.toFixed(4)}`,
+		`ACTUAL (provider-reported usage on those calls): $${receipt.actualUsd.toFixed(4)}`,
+		`drift: ${drift}`,
 		`cache hit ${receipt.cacheHitRate.toFixed(3)}  cached ${receipt.cachedInputTokens}  uncached ${receipt.uncachedInputTokens}  output ${receipt.outputTokens}`,
 		receipt.configACounterfactualUsd === null
-			? "config A counterfactual: n/a"
-			: `config A counterfactual (same tokens at strong-model prices): $${receipt.configACounterfactualUsd.toFixed(4)}`,
+			? "config A counterfactual ESTIMATE: n/a (no token mix yet)"
+			: `config A counterfactual ESTIMATE (same cached/uncached/output tokens at strong-model list prices; not a Config A replay): $${receipt.configACounterfactualUsd.toFixed(4)}`,
 		"turn off: /route off   or   ROUTED_HARNESS=off",
 	].join("\n");
 }

@@ -32,6 +32,7 @@ export class RouterSession {
 	};
 	cwd = process.cwd();
 	pendingUsage: ReportedUsage | null = null;
+	lastRouteAtMs: number | null = null;
 
 	tracePath(): string {
 		return process.env.ROUTED_HARNESS_TRACE ?? join(this.cwd, ".pi/routed-harness/decisions.jsonl");

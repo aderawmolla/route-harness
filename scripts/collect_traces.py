@@ -31,6 +31,14 @@ def main() -> int:
         n += 1
         print(dest)
 
+    for receipt in jobs.rglob("receipt.json"):
+        trial_dir = receipt.parent
+        while trial_dir.name in {"agent", "routed-harness"} and trial_dir.parent != trial_dir:
+            trial_dir = trial_dir.parent
+        dest = out / f"{trial_dir.name}-receipt.json"
+        shutil.copy2(receipt, dest)
+        print(dest)
+
     merged = out / "routed-harness-decisions.jsonl"
     with merged.open("w", encoding="utf-8") as outf:
         for src in sources:

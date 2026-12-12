@@ -46,9 +46,11 @@ Move to a stronger model when **at least two** of these are true in the current 
 
 Move to a cheaper model only when **all** of these hold:
 
-- those signals are quiet
+- those signals are quiet for **`quiet_turns` consecutive turns** (policy: 2)
 - the path is not under a floor
 - the cost model says switching is cheaper than staying, after the cache penalty
+
+**Latency:** if the p95 LLM-call latency of this session is above **60 seconds** *and* signals are quiet, we **may** step down even before `quiet_turns` is reached (`latency_target_p95_ms_per_llm_call`). This never overrides a path floor.
 
 If rewriting the prompt on the cheap model would cost more than staying on the warm expensive prefix, we **stay**. That is deliberate.
 

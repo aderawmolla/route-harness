@@ -5,11 +5,13 @@
  * LLM request when the session is on routed/best. That is when a model change
  * takes effect: the next provider call. We do not rewrite conversation messages.
  */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, ModelRouteRequest } from "@earendil-works/pi-coding-agent";
 import type { Model } from "@earendil-works/pi-ai";
 import { routeStatusText } from "./commands/route.js";
 import { loadPrices } from "./cost/prices.js";
-import type { ModelRef, ReportedUsage } from "./core/types.js";
+import type { ModelRef, ReportedUsage, TaskReceipt } from "./core/types.js";
 import { createEngineA } from "./engine/engine-a.js";
 import { createEngineB } from "./engine/engine-b.js";
 import type { RoutingEngine } from "./engine/interface.js";
@@ -104,6 +106,8 @@ export default function routedHarness(pi: ExtensionAPI): void {
 			};
 			provider?: string;
 			model?: string;
+			durationMs?: number;
+			errorMessage?: string;
 		};
 		if (message.role === "user") {
 			const text = textOf(message.content);
@@ -116,7 +120,12 @@ export default function routedHarness(pi: ExtensionAPI): void {
 			cacheRead: message.usage.cacheRead ?? 0,
 			cacheWrite: message.usage.cacheWrite ?? 0,
 			costUsd: message.usage.cost?.total ?? null,
-			latencyMs: null,
+			latencyMs:
+				typeof message.durationMs === "number" && Number.isFinite(message.durationMs)
+					? message.durationMs
+					: session.lastRouteAtMs != null
+						? Date.now() - session.lastRouteAtMs
+						: null,
 		};
 		const model: ModelRef = session.current ?? {
 			provider: String(message.provider ?? "unknown"),
@@ -134,6 +143,7 @@ export default function routedHarness(pi: ExtensionAPI): void {
 			appendJsonl(session.tracePath(), session.lastDecision);
 		}
 		const receipt = buildReceipt(session.records, policy, prices, "unknown");
+		writeReceiptFile(session, receipt);
 		ctx.ui.setStatus("routed-harness", `done sw=${receipt.switches} $${receipt.actualUsd.toFixed(3)}`);
 		if (ctx.hasUI) ctx.ui.notify(formatShort(receipt), "info");
 	});
@@ -207,6 +217,7 @@ async function routeOne(
 	});
 	session.lastDecision = result.record;
 	session.records.push(result.record);
+	session.lastRouteAtMs = Date.now();
 	session.current = result.selected;
 	session.compactedSinceLastCall = false;
 	session.cache.compactionReset = false;
@@ -307,8 +318,19 @@ function estimatePrefix(messages: readonly unknown[]): number {
 	return Math.max(0, JSON.stringify(messages).length / 4);
 }
 
+function writeReceiptFile(session: RouterSession, receipt: TaskReceipt): void {
+	const path = join(session.cwd, ".pi/routed-harness/receipt.json");
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`, "utf8");
+}
+
 function formatShort(receipt: ReturnType<typeof buildReceipt>): string {
-	return `receipt switches=${receipt.switches} actual=$${receipt.actualUsd.toFixed(4)} cacheHit=${receipt.cacheHitRate.toFixed(2)}`;
+	const delta = receipt.actualUsd - receipt.estimatedUsd;
+	const drift =
+		receipt.estimatedUsd === 0
+			? "no estimate/actual pair"
+			: `actual−estimate $${delta.toFixed(4)}`;
+	return `receipt switches=${receipt.switches} estimate=$${receipt.estimatedUsd.toFixed(4)} actual=$${receipt.actualUsd.toFixed(4)} (${drift}) cacheHit=${receipt.cacheHitRate.toFixed(2)}`;
 }
 
 export { explainStayVsSwitch };

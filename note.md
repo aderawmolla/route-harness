@@ -42,6 +42,26 @@ pip install 'harbor==0.28.0'
 
 ---
 
+## Verify Harbor without API cost (before paid eval)
+
+```bash
+cd /home/andrew/My_Folder/AI/10Academy/router
+set -a && source .env && set +a
+python3 scripts/verify_eval_env.py
+```
+
+| Purpose |
+|--------|
+| Checks `_ctypes`, Harbor workspace import, Docker, keys, plugin build, and **`harbor run --dry-run` only** (no LLM trials). Exit 0 = safe to run `run_config.py`. |
+
+**One paid task (smoke)** — after verify passes, use the real `HELDOUT.md` with `--limit 1` (do not use `head -1 HELDOUT.md`; line 1 is a `#` comment):
+
+```bash
+python3 scripts/run_config.py --config B --task-ids HELDOUT.md --limit 1
+```
+
+---
+
 ## Verify the plugin (do this before long Harbor runs)
 
 ```bash
@@ -87,17 +107,40 @@ python3 scripts/run_config.py --config Best --task-ids HELDOUT.md
 
 | Command | Purpose |
 |---------|---------|
-| **A** | Always **strong** model (`google/gemini-4-hydrogen`). Quality/cost baseline. Routing **off**. Uses `GEMINI_API_KEY`. |
-| **B** | Always **cheap** model (`openai/gpt-6-luna`). Cost baseline. Routing **off**. Uses `OPENAI_API_KEY`. |
+| **A** | Always **strong** model (`openai/gpt-5.5`). Quality/cost baseline. Routing **off**. Uses `OPENAI_API_KEY`. |
+| **B** | Always **cheap** model (`google/gemini-2.5-flash-lite`). Cost baseline. Routing **off**. Uses `GEMINI_API_KEY`. |
 | **Best** | Virtual model `routed/best` + this plugin (Engine A). Routing **on**. Needs **both** keys. Pi + plugin run in **Harbor Docker**; outputs under `runs/Best/`. |
 
 Outputs: `runs/A/`, `runs/B/`, `runs/Best/` (Harbor job folders).
 
-**If Hydrogen fails on config A**, add to `.env` and re-source:
+**Rerun only what broke (recommended):** `report.py` keeps the **newest** trial per task id, so you can retry infra failures without redoing good runs.
 
 ```bash
-# ROUTED_CONFIG_A_MODEL=google/gemini-3.8-flash
+# Preview: infra = missing, Harbor exception, or zero LLM usage (not “tests failed”)
+python3 scripts/rerun_failed.py --config A
+python3 scripts/rerun_failed.py --config Best --run
+
+# After fixing Best plugin / Docker DNS — both columns
+python3 scripts/rerun_failed.py --config A --run
+python3 scripts/rerun_failed.py --config Best --run
 ```
+
+Use `--mode unresolved` only if you intentionally want to re-run every task that did not pass (includes full **B** column).
+
+`run_config.py` defaults to **`--skip-complete`**: if the **newest** trial for a task already finished the agent with LLM usage, that id is skipped (safe even if you pass full `HELDOUT.md`). Force a full re-run with `--no-skip-complete`.
+
+```bash
+python3 scripts/verify_eval_env.py   # includes Docker → nodejs.org check before you pay
+```
+
+**Clean rerun (only if you want a fresh tree):** archive old jobs, then A/B/Best once with `--no-skip-complete`.
+
+```bash
+mv runs runs.bak-$(date +%Y%m%d-%H%M)
+mkdir -p runs
+```
+
+If Docker cannot reach `nodejs.org`, Pi install fails (`NetworkConnectionError`). Fix DNS/VPN before retrying.
 
 ---
 
@@ -106,11 +149,12 @@ Outputs: `runs/A/`, `runs/B/`, `runs/Best/` (Harbor job folders).
 ```bash
 cd /home/andrew/My_Folder/AI/10Academy/router
 python3 scripts/report.py --jobs-dir runs
+python3 scripts/collect_traces.py
 ```
 
 | Purpose |
 |--------|
-| Aggregates pass/cost/cache metrics from Harbor artifacts only. Use output to update `RESULTS.md` (no hand-typed metrics). |
+| Aggregates pass/cost/cache metrics from Harbor artifacts only. Use output to update `RESULTS.md` (no hand-typed metrics). Copies Best `decisions.jsonl` into `traces/`. |
 
 ```bash
 python3 scripts/brier.py
