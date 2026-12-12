@@ -25,14 +25,14 @@ describe("/route off pins the physical model", () => {
 				current: session.current,
 			}),
 			{
-				provider: "google",
-				modelId: "gemini-4-hydrogen",
+				provider: "openai",
+				modelId: "gpt-5.5",
 				effort: "high",
 				confidence: 1,
 				reason: "engine wants to jump",
 			},
 		);
 		assert.equal(decision.rule, "no_switch.routing_disabled");
-		assert.equal(decision.model.modelId, "gpt-6-luna");
+		assert.equal(decision.model.modelId, "gemini-2.5-flash-lite");
 	});
 });

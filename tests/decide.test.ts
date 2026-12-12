@@ -24,8 +24,8 @@ describe("decide", () => {
 				prefixTokens: 20_000,
 				cache: cache({
 					warm: true,
-					provider: "anthropic",
-					modelId: "claude-sonnet-5-5",
+					provider: "openai",
+					modelId: "gpt-5.5",
 					lastWriteTs: new Date().toISOString(),
 				}),
 				taskText: "continue the quiet refactor",
@@ -51,15 +51,15 @@ describe("decide", () => {
 				prefixTokens: 200_000,
 				cache: cache({
 					warm: true,
-					provider: "anthropic",
-					modelId: "claude-sonnet-5-5",
+					provider: "openai",
+					modelId: "gpt-5.5",
 					lastWriteTs: new Date().toISOString(),
 				}),
 				taskText: "quiet",
 			}),
 		});
 		if (result.record.policy_rule === "step_down.cost_model_veto") {
-			assert.equal(result.selected.modelId, "gemini-4-hydrogen");
+			assert.equal(result.selected.modelId, "gpt-5.5");
 			assert.equal(result.switched, false);
 		} else {
 			assert.ok(result.record.switch_estimate);

@@ -1,0 +1,147 @@
+{
+    "schema_version": 1,
+    "id": "169da36f-9885-40c0-a907-de0e02da9e57",
+    "task_name": "swe-rebench/olofk__fusesoc-776_interface",
+    "trial_name": "olofk__fusesoc-776_interface__Lfo9Zq9",
+    "trial_uri": "file:///home/andrew/My_Folder/AI/10Academy/router/runs/Best/2026-12-12__12-20-35/olofk__fusesoc-776_interface__Lfo9Zq9",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "olofk__fusesoc-776_interface",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "62fd9c4efc2c3c01c38d0979f9adb8bede0d9e3dc71062e894c2938b39ad8833",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/olofk__fusesoc-776_interface",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "olofk__fusesoc-776_interface__Lfo9Zq9",
+        "trials_dir": "/home/andrew/My_Folder/AI/10Academy/router/runs/Best/2026-12-12__12-20-35",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "adapters.routed_pi:RoutedPi",
+            "import_path": null,
+            "model_name": "routed/best",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "OPENAI_API_KEY": "${OPENAI_API_KEY}",
+                "ROUTED_HARNESS": "on",
+                "ROUTED_HARNESS_ENGINE": "engine-a",
+                "ROUTED_CONFIG_A_MODEL": "openai/gpt-5.5",
+                "ROUTED_CONFIG_B_MODEL": "google/gemini-3.5-flash-lite"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "4f27ce97-55d0-4418-ab19-d05a463ec1f6",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "routed-pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "routed/best",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 1752,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 262,
+        "cost_usd": 0.0011806,
+        "model_usage": {
+            "routed/best": {
+                "n_input_tokens": 1752,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 262,
+                "cost_usd": 0.0011806
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T11:20:42.566266Z",
+    "finished_at": "2026-12-12T11:23:02.850605Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T11:20:42.617370Z",
+        "finished_at": "2026-12-12T11:20:51.060837Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T11:20:51.060922Z",
+        "finished_at": "2026-12-12T11:22:11.336673Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T11:22:11.337110Z",
+        "finished_at": "2026-12-12T11:22:53.679529Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T11:22:54.552836Z",
+        "finished_at": "2026-12-12T11:22:59.931198Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

@@ -8,9 +8,9 @@ export const DEFAULT_POLICY: Policy = {
 	policy_version: 2,
 	allowed_models: [
 		{
-			id: "google/gemini-4-hydrogen",
-			provider: "google",
-			modelId: "gemini-4-hydrogen",
+			id: "openai/gpt-5.5",
+			provider: "openai",
+			modelId: "gpt-5.5",
 			tier: "strong",
 			defaultEffort: "medium",
 		},
@@ -22,9 +22,9 @@ export const DEFAULT_POLICY: Policy = {
 			defaultEffort: "low",
 		},
 		{
-			id: "openai/gpt-6-luna",
-			provider: "openai",
-			modelId: "gpt-6-luna",
+			id: "google/gemini-2.5-flash-lite",
+			provider: "google",
+			modelId: "gemini-2.5-flash-lite",
 			tier: "economy",
 			defaultEffort: "low",
 		},

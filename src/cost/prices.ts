@@ -23,14 +23,14 @@ export interface PriceTable {
 export const DEFAULT_PRICES: PriceTable = {
 	as_of: "2026-12-12",
 	models: {
-		"google/gemini-4-hydrogen": {
-			input: 1.5,
-			output: 7.5,
-			cache_read: 0.15,
-			cache_write_5m: 1.875,
-			cache_ttl_seconds: 300,
+		"openai/gpt-5.5": {
+			input: 5,
+			output: 30,
+			cache_read: 0.5,
+			cache_write_5m: 0,
+			cache_ttl_seconds: 1800,
 			as_of: "2026-12-12",
-			source_url: "https://ai.google.dev/gemini-api/docs/pricing",
+			source_url: "https://developers.openai.com/api/docs/pricing",
 		},
 		"google/gemini-3.8-flash": {
 			input: 0.75,
@@ -50,15 +50,14 @@ export const DEFAULT_PRICES: PriceTable = {
 			as_of: "2026-12-12",
 			source_url: "https://ai.google.dev/gemini-api/docs/pricing",
 		},
-		"openai/gpt-6-luna": {
+		"google/gemini-3.5-flash-lite": {
 			input: 0.1,
-			output: 0.5,
+			output: 0.4,
 			cache_read: 0.01,
 			cache_write_5m: 0.125,
-			cache_write_30m: 0.125,
-			cache_ttl_seconds: 1800,
+			cache_ttl_seconds: 300,
 			as_of: "2026-12-12",
-			source_url: "https://developers.openai.com/api/docs/pricing",
+			source_url: "https://ai.google.dev/gemini-api/docs/pricing",
 		},
 	},
 };

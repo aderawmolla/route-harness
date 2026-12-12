@@ -8,8 +8,9 @@ Module path is `adapters.routed_pi` so it does not shadow the `harbor` package.
 """
 from __future__ import annotations
 
-import base64
 import shlex
+import shutil
+import tempfile
 from pathlib import Path
 
 from harbor.agents.installed.pi import Pi
@@ -44,21 +45,22 @@ class RoutedPi(Pi):
     async def _deploy_plugin(self, environment: BaseEnvironment) -> None:
         if not BUNDLE.is_file():
             raise FileNotFoundError(f"Build the plugin first: {BUNDLE} missing (npm run build)")
-        files = {
-            "index.js": BUNDLE.read_bytes(),
-            "policy.yaml": POLICY.read_bytes(),
-            "model_prices.yaml": PRICES.read_bytes(),
-        }
-        python = ["python3 - <<'PY'"]
-        python.append("import base64, pathlib")
-        python.append("root = pathlib.Path.home() / '.pi/agent/extensions/routed-harness'")
-        python.append("root.mkdir(parents=True, exist_ok=True)")
-        for name, data in files.items():
-            b64 = base64.b64encode(data).decode("ascii")
-            python.append(f"(root / '{name}').write_bytes(base64.b64decode('{b64}'))")
-        python.append("print(root)")
-        python.append("PY")
-        await self.exec_as_agent(environment, command="\n".join(python))
+        # Do not inline the bundle in `docker exec` (ARG_MAX → OSError: Argument list too long).
+        with tempfile.TemporaryDirectory(prefix="routed-harness-") as tmp:
+            stage = Path(tmp)
+            shutil.copy(BUNDLE, stage / "index.js")
+            shutil.copy(POLICY, stage / "policy.yaml")
+            shutil.copy(PRICES, stage / "model_prices.yaml")
+            remote_stage = "/tmp/routed-harness-upload"
+            await environment.upload_dir(stage, remote_stage)
+            await self.exec_as_agent(
+                environment,
+                command=(
+                    "mkdir -p ~/.pi/agent/extensions/routed-harness && "
+                    f"cp -a {remote_stage}/. ~/.pi/agent/extensions/routed-harness/ && "
+                    f"rm -rf {remote_stage}"
+                ),
+            )
 
     async def _harvest_traces(self, environment: BaseEnvironment) -> None:
         remote = Path(self.environment_logs_dir) / "routed-harness"

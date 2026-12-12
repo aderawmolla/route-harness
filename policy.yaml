@@ -1,11 +1,12 @@
 # Machine-readable policy. Human text: POLICY.md
-# Eval pool: Google Gemini (strong) + OpenAI GPT (economy). See README.md.
+# Eval pool matches Harbor A/B (override with ROUTED_CONFIG_*).
+# Strong: OpenAI gpt-5.5. Economy: Gemini 2.5 Flash-Lite. ≥3× on input and output.
 policy_version: 2
 
 allowed_models:
-  - id: google/gemini-4-hydrogen
-    provider: google
-    modelId: gemini-4-hydrogen
+  - id: openai/gpt-5.5
+    provider: openai
+    modelId: gpt-5.5
     tier: strong
     defaultEffort: medium
   - id: google/gemini-3.8-flash
@@ -13,9 +14,9 @@ allowed_models:
     modelId: gemini-3.8-flash
     tier: standard
     defaultEffort: low
-  - id: openai/gpt-6-luna
-    provider: openai
-    modelId: gpt-6-luna
+  - id: google/gemini-2.5-flash-lite
+    provider: google
+    modelId: gemini-2.5-flash-lite
     tier: economy
     defaultEffort: low
 

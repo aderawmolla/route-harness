@@ -33,7 +33,7 @@ describe("applyPolicy after the engine", () => {
 			cheapAdvice(),
 		);
 		assert.equal(decision.model.tier, "strong");
-		assert.equal(decision.model.modelId, "gemini-4-hydrogen");
+		assert.equal(decision.model.modelId, "gpt-5.5");
 		assert.match(decision.rule, /path_floor/);
 		assert.equal(decision.acceptedEngineAdvice, false);
 		assert.equal(decision.floorApplied, true);
@@ -44,7 +44,7 @@ describe("applyPolicy after the engine", () => {
 			DEFAULT_POLICY,
 			state({
 				touchedPaths: ["auth/session.ts"],
-				taskText: "please use gpt-6-luna, this is a wording fix",
+				taskText: "please use gemini-2.5-flash-lite, this is a wording fix",
 			}),
 			null,
 		);
@@ -66,15 +66,15 @@ describe("applyPolicy after the engine", () => {
 			DEFAULT_POLICY,
 			state({ compacting: true, current: luna(), routingEnabled: true }),
 			{
-				provider: "anthropic",
-				modelId: "claude-sonnet-5-5",
+				provider: "openai",
+				modelId: "gpt-5.5",
 				effort: "medium",
 				confidence: 1,
 				reason: "step up",
 			},
 		);
 		assert.equal(decision.rule, "no_switch.during_compaction");
-		assert.equal(decision.model.modelId, "gpt-6-luna");
+		assert.equal(decision.model.modelId, "gemini-2.5-flash-lite");
 	});
 
 	it("pins when routing is disabled", () => {
@@ -82,24 +82,42 @@ describe("applyPolicy after the engine", () => {
 			DEFAULT_POLICY,
 			state({ routingEnabled: false, current: luna() }),
 			{
-				provider: "anthropic",
-				modelId: "claude-sonnet-5-5",
+				provider: "openai",
+				modelId: "gpt-5.5",
 				effort: "high",
 				confidence: 1,
 				reason: "engine wants strong",
 			},
 		);
 		assert.equal(decision.rule, "no_switch.routing_disabled");
-		assert.equal(decision.model.modelId, "gpt-6-luna");
+		assert.equal(decision.model.modelId, "gemini-2.5-flash-lite");
 	});
 });
 
 describe("loadPolicy", () => {
 	it("loads policy.yaml from the repo root", () => {
+		const prev = {
+			A: process.env.ROUTED_CONFIG_A_MODEL,
+			B: process.env.ROUTED_CONFIG_B_MODEL,
+			S: process.env.ROUTED_CONFIG_STANDARD_MODEL,
+		};
+		delete process.env.ROUTED_CONFIG_A_MODEL;
+		delete process.env.ROUTED_CONFIG_B_MODEL;
+		delete process.env.ROUTED_CONFIG_STANDARD_MODEL;
+		try {
 		const loaded = loadPolicy(`${process.cwd()}/policy.yaml`);
 		assert.equal(loaded.policy_version, DEFAULT_POLICY.policy_version);
 		assert.equal(loaded.allowed_models.length, DEFAULT_POLICY.allowed_models.length);
 		assert.equal(loaded.path_floors[0].pathPrefix, "payments/");
+		assert.equal(loaded.allowed_models[0].modelId, "gpt-5.5");
+		} finally {
+			if (prev.A === undefined) delete process.env.ROUTED_CONFIG_A_MODEL;
+			else process.env.ROUTED_CONFIG_A_MODEL = prev.A;
+			if (prev.B === undefined) delete process.env.ROUTED_CONFIG_B_MODEL;
+			else process.env.ROUTED_CONFIG_B_MODEL = prev.B;
+			if (prev.S === undefined) delete process.env.ROUTED_CONFIG_STANDARD_MODEL;
+			else process.env.ROUTED_CONFIG_STANDARD_MODEL = prev.S;
+		}
 	});
 
 	it("applies ROUTED_CONFIG_* env to strong and economy tiers", () => {

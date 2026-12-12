@@ -10,11 +10,11 @@ Copperline runs this on Pi. The router may *suggest* a model. This policy is the
 
 | Name in Pi | Role | When we use it |
 |------------|------|----------------|
-| `google/gemini-4-hydrogen` | Strong | Payments, auth, or when the job is failing |
+| `openai/gpt-5.5` | Strong | Payments, auth, or when the job is failing |
 | `google/gemini-3.8-flash` | Standard | Ordinary coding that is not on a sensitive path |
-| `openai/gpt-6-luna` | Economy | Cheap default when nothing above applies |
+| `google/gemini-2.5-flash-lite` | Economy | Cheap default when nothing above applies |
 
-These are the only models the plugin may pick. Strongest list input ($1.50 / million tokens) is 15× the cheapest ($0.10); output is 15× as well. Two providers (Google and OpenAI).
+These are the only models the plugin may pick unless `ROUTED_CONFIG_A_MODEL` / `ROUTED_CONFIG_B_MODEL` / `ROUTED_CONFIG_STANDARD_MODEL` override the pool. Strongest list input ($5 / million tokens) is 50× the cheapest ($0.10); output is 75× ($30 vs $0.40). Two providers (OpenAI and Google).
 
 ## Cost ceiling
 

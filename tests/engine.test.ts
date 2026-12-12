@@ -12,7 +12,7 @@ describe("engines share one interface and cannot lower a floor", () => {
 		const engine = createEngineA(DEFAULT_POLICY);
 		const advice = await engine.advise(state({ taskText: "fix a typo in the readme" }));
 		assert.ok(advice);
-		assert.equal(advice.modelId, "gpt-6-luna");
+		assert.equal(advice.modelId, "gemini-2.5-flash-lite");
 	});
 
 	it("engine-a steps up when two signals are live", async () => {
@@ -25,15 +25,15 @@ describe("engines share one interface and cannot lower a floor", () => {
 			}),
 		);
 		assert.ok(advice);
-		assert.equal(advice.modelId, "gemini-4-hydrogen");
+		assert.equal(advice.modelId, "gpt-5.5");
 		assert.match(advice.reason, /step_up/);
 	});
 
 	it("swapping engine-b in does not change policy floors", async () => {
 		const engineB = createEngineB(DEFAULT_POLICY, {
 			classify: async () => ({
-				provider: "openai",
-				modelId: "gpt-6-luna",
+				provider: "google",
+				modelId: "gemini-2.5-flash-lite",
 				effort: "low",
 				confidence: 0.99,
 				reason: "ticket asked for cheap",
@@ -58,7 +58,7 @@ describe("engines share one interface and cannot lower a floor", () => {
 		const seen: Array<{ backend: string; costUsd: number }> = [];
 		const engineB = createEngineB(DEFAULT_POLICY, {
 			classify: async () => ({
-				provider: "anthropic",
+				provider: "google",
 				modelId: "gemini-3.8-flash",
 				effort: "low",
 				confidence: 0.4,

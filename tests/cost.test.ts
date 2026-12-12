@@ -2,25 +2,25 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { estimateCall, stayAndSwitch, whatSwitchLoses } from "../src/cost/estimator.js";
 import { DEFAULT_PRICES, priceFor } from "../src/cost/prices.js";
-import { cache, luna, sonnet } from "./helpers.js";
+import { cache, cheap, sonnet } from "./helpers.js";
 
 const PREFIX = 60_000;
 
 describe("stay vs switch", () => {
 	it("treats a cross-provider switch as a cold cache write, not a warm read", () => {
-		const warmGoogle = cache({
+		const warmOpenAI = cache({
 			warm: true,
-			provider: "google",
-			modelId: "gemini-4-hydrogen",
+			provider: "openai",
+			modelId: "gpt-5.5",
 			prefixTokens: PREFIX,
 			lastWriteTs: new Date().toISOString(),
-			ttlSeconds: 300,
+			ttlSeconds: 1800,
 		});
 		const { stay, switchEstimate, switchPays } = stayAndSwitch(DEFAULT_PRICES, {
-			target: luna(),
+			target: cheap(),
 			previous: sonnet(),
 			prefixTokens: PREFIX,
-			cache: warmGoogle,
+			cache: warmOpenAI,
 			newInputTokens: 800,
 			expectedOutputTokens: 1500,
 		});
@@ -30,12 +30,10 @@ describe("stay vs switch", () => {
 		assert.ok(switchEstimate.cacheWriteUsd > 0);
 		assert.equal(stay.cacheWriteUsd, 0);
 		assert.ok(stay.cachedInputUsd > 0);
-		const sonnetPrice = priceFor(DEFAULT_PRICES, "google", "gemini-4-hydrogen");
-		const lunaPrice = priceFor(DEFAULT_PRICES, "openai", "gpt-6-luna");
-		assert.equal(sonnetPrice.input / lunaPrice.input >= 3, true);
-		// 60k prefix: stay reads at $0.10/MTok; switch writes at $0.125/MTok on Luna.
-		// Plus output is much cheaper on Luna, so this particular switch still pays —
-		// but only after paying the write. The point of the test is the cache key.
+		const strongPrice = priceFor(DEFAULT_PRICES, "openai", "gpt-5.5");
+		const cheapPrice = priceFor(DEFAULT_PRICES, "google", "gemini-2.5-flash-lite");
+		assert.equal(strongPrice.input / cheapPrice.input >= 3, true);
+		assert.equal(strongPrice.output / cheapPrice.output >= 3, true);
 		assert.ok(switchEstimate.assumptions.some((a) => /does not transfer/i.test(a)));
 		assert.ok(typeof switchPays === "boolean");
 	});
@@ -44,13 +42,13 @@ describe("stay vs switch", () => {
 		const afterCompact = cache({
 			warm: true,
 			provider: "google",
-			modelId: "gemini-4-hydrogen",
+			modelId: "gemini-2.5-flash-lite",
 			compactionReset: true,
 			lastWriteTs: new Date().toISOString(),
 		});
 		const est = estimateCall(DEFAULT_PRICES, {
-			target: sonnet(),
-			previous: sonnet(),
+			target: cheap(),
+			previous: cheap(),
 			prefixTokens: PREFIX,
 			cache: afterCompact,
 		});
@@ -62,10 +60,10 @@ describe("stay vs switch", () => {
 	it("does not treat an expired TTL as warm", () => {
 		const stale = cache({
 			warm: true,
-			provider: "anthropic",
-			modelId: "claude-sonnet-5-5",
-			lastWriteTs: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
-			ttlSeconds: 300,
+			provider: "openai",
+			modelId: "gpt-5.5",
+			lastWriteTs: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+			ttlSeconds: 1800,
 		});
 		const est = estimateCall(DEFAULT_PRICES, {
 			target: sonnet(),
@@ -78,7 +76,7 @@ describe("stay vs switch", () => {
 	});
 
 	it("names what a model switch loses", () => {
-		const loses = whatSwitchLoses(sonnet(), luna(), false);
+		const loses = whatSwitchLoses(sonnet(), cheap(), false);
 		assert.ok(loses.some((l) => /prompt-cache/i.test(l)));
 		assert.ok(loses.some((l) => /thinking blocks/i.test(l)));
 	});

@@ -35,7 +35,7 @@ describe("/route", () => {
 		assert.match(text, /routing: on/);
 		assert.match(text, /engine-a/);
 		assert.match(text, /\/route off/);
-		assert.match(text, /openai\/gpt-6-luna/);
+		assert.match(text, /google\/gemini-2.5-flash-lite/);
 	});
 
 	it("shows pinned state when routing is off", () => {
@@ -49,6 +49,6 @@ describe("/route", () => {
 			receipt: null,
 		});
 		assert.match(text, /routing: off \(pinned\)/);
-		assert.match(text, /pin: openai\/gpt-6-luna/);
+		assert.match(text, /pin: google\/gemini-2.5-flash-lite/);
 	});
 });

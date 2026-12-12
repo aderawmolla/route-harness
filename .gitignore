@@ -1,16 +1,33 @@
+# Dependencies and builds (rebuild with npm install / npm test)
 node_modules/
 dist/
 dist-test/
-*.log
+*.tsbuildinfo
+
+# Secrets
 .env
 .env.*
 !.env.example
-tuning/
-.cache/
-jobs/
+
+# Local / private notes (not part of the Final deliverable list)
+note.md
+prompt.txt
+
+# Python / OS
 __pycache__/
 .venv/
 *.pyc
 .pytest_cache/
 .DS_Store
-*.tsbuildinfo
+
+# Harbor / local scratch (keep runs/ and traces/ — they are graded)
+tuning/
+.cache/
+jobs/
+runs.bak-*/
+*.log
+!runs/**/*.log
+
+.idea/
+.vscode/
+*.swp

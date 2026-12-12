@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import statistics
 from pathlib import Path
 from typing import Any
@@ -20,14 +19,44 @@ def load_json(path: Path) -> Any:
 def iter_trials(jobs_dir: Path) -> list[Path]:
     trials: list[Path] = []
     for child in sorted(jobs_dir.rglob("result.json")):
+        data = load_json(child)
+        if not isinstance(data, dict):
+            continue
+        if not data.get("task_name") and not (data.get("task_id") or {}).get("name"):
+            continue
         trials.append(child.parent)
     return trials
 
 
-def reward_of(trial: Path) -> bool | None:
+def task_id_of(trial: Path) -> str | None:
     data = load_json(trial / "result.json")
     if not isinstance(data, dict):
         return None
+    tid = data.get("task_id")
+    if isinstance(tid, dict) and tid.get("name"):
+        return str(tid["name"])
+    name = data.get("task_name")
+    if isinstance(name, str) and "/" in name:
+        return name.rsplit("/", 1)[-1]
+    if isinstance(name, str) and name:
+        return name
+    return None
+
+
+def reward_of(trial: Path) -> bool | None:
+    report = load_json(trial / "verifier" / "report.json")
+    if isinstance(report, dict) and "resolved" in report:
+        return bool(report["resolved"])
+    data = load_json(trial / "result.json")
+    if not isinstance(data, dict):
+        return None
+    vr = data.get("verifier_result")
+    if isinstance(vr, dict):
+        rewards = vr.get("rewards")
+        if isinstance(rewards, dict) and "reward" in rewards:
+            return float(rewards["reward"]) >= 1.0
+        if "resolved" in vr:
+            return bool(vr["resolved"])
     for key in ("reward", "is_resolved", "resolved", "pass"):
         if key in data:
             val = data[key]
@@ -39,7 +68,7 @@ def reward_of(trial: Path) -> bool | None:
 
 
 def usage_of(trial: Path) -> dict[str, float]:
-    out = {
+    out: dict[str, Any] = {
         "cost": 0.0,
         "cached": 0.0,
         "uncached": 0.0,
@@ -48,21 +77,41 @@ def usage_of(trial: Path) -> dict[str, float]:
         "wall_s": 0.0,
         "switches": 0.0,
     }
-    for name in ("metrics.json", "agent/metrics.json", "result.json"):
-        data = load_json(trial / name)
-        if not isinstance(data, dict):
-            continue
-        for src in (data, data.get("metrics") or {}, data.get("agent") or {}):
+    data = load_json(trial / "result.json")
+    if isinstance(data, dict):
+        agent = data.get("agent_result") if isinstance(data.get("agent_result"), dict) else {}
+        for src in (data, data.get("stats") or {}, agent, data.get("metrics") or {}):
             if not isinstance(src, dict):
                 continue
-            out["cost"] = float(src.get("cost_usd") or src.get("n_cost") or out["cost"] or 0) or out["cost"]
-            out["cached"] += float(src.get("n_cache_tokens") or src.get("cached_tokens") or 0)
-            out["output"] += float(src.get("n_output_tokens") or src.get("completion_tokens") or 0)
-            inp = float(src.get("n_input_tokens") or src.get("prompt_tokens") or 0)
+            cost = src.get("cost_usd") or src.get("n_cost")
+            if cost is not None:
+                out["cost"] = float(cost)
+            cached = src.get("n_cache_tokens") or src.get("cached_tokens")
+            if cached:
+                out["cached"] += float(cached)
+            out_tok = src.get("n_output_tokens") or src.get("completion_tokens")
+            if out_tok:
+                out["output"] += float(out_tok)
+            inp = src.get("n_input_tokens") or src.get("prompt_tokens")
             if inp:
-                out["uncached"] += max(0.0, inp - float(src.get("n_cache_tokens") or 0))
-            if src.get("duration_sec"):
-                out["wall_s"] = float(src["duration_sec"])
+                out["uncached"] += max(0.0, float(inp) - float(cached or 0))
+        started = data.get("started_at")
+        finished = data.get("finished_at")
+        if isinstance(started, str) and isinstance(finished, str):
+            try:
+                from datetime import datetime
+
+                t0 = datetime.fromisoformat(started.replace("Z", "+00:00"))
+                t1 = datetime.fromisoformat(finished.replace("Z", "+00:00"))
+                out["wall_s"] = max(0.0, (t1 - t0).total_seconds())
+            except ValueError:
+                pass
+    for name in ("metrics.json", "agent/metrics.json"):
+        extra = load_json(trial / name)
+        if not isinstance(extra, dict):
+            continue
+        if extra.get("cost_usd") is not None:
+            out["cost"] = float(extra["cost_usd"])
     traces = list(trial.rglob("decisions.jsonl"))
     for trace in traces:
         for line in trace.read_text(encoding="utf-8").splitlines():
@@ -87,14 +136,74 @@ def usage_of(trial: Path) -> dict[str, float]:
     return out
 
 
+def read_heldout(path: Path) -> list[str]:
+    return [
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#") and " " not in line.strip()
+    ]
+
+
+def is_infra_complete(trial: Path) -> bool:
+    """Agent finished a real LLM session (pass or fail). Infra errors return False."""
+    data = load_json(trial / "result.json")
+    if not isinstance(data, dict):
+        return False
+    if data.get("exception_info"):
+        return False
+    agent_exec = data.get("agent_execution")
+    if not isinstance(agent_exec, dict) or not agent_exec.get("finished_at"):
+        return False
+    agent = data.get("agent_result")
+    if isinstance(agent, dict):
+        for key in ("n_output_tokens", "n_input_tokens"):
+            val = agent.get(key)
+            if val is not None and int(val) > 0:
+                return True
+    return False
+
+
+def should_rerun_trial(row: dict[str, Any], mode: str = "infra") -> bool:
+    """Whether to schedule another Harbor job for this task id."""
+    if mode == "infra":
+        if row.get("missing"):
+            return True
+        return not row.get("infra_complete")
+    if mode == "unresolved":
+        return row.get("pass") is not True
+    raise ValueError(f"unknown rerun mode: {mode}")
+
+
+def rerun_task_ids(label: str, jobs_dir: Path, ids: list[str], mode: str = "infra") -> list[str]:
+    rows = summarize(label, jobs_dir, ids)
+    return [r["id"] for r in rows if should_rerun_trial(r, mode)]
+
+
+def pick_trial(candidates: list[Path]) -> Path | None:
+    if not candidates:
+        return None
+
+    def key(p: Path) -> str:
+        data = load_json(p / "result.json") or {}
+        return str(data.get("started_at") or p.parent.name)
+
+    return max(candidates, key=key)
+
+
 def summarize(label: str, jobs_dir: Path, ids: list[str]) -> list[dict[str, Any]]:
     rows = []
-    trials = {p.name: p for p in iter_trials(jobs_dir)}
+    by_id: dict[str, list[Path]] = {i: [] for i in ids}
+    for trial in iter_trials(jobs_dir):
+        tid = task_id_of(trial)
+        if tid in by_id:
+            by_id[tid].append(trial)
     for task_id in ids:
-        match = next((p for name, p in trials.items() if task_id in name), None)
+        match = pick_trial(by_id[task_id])
         if match is None:
             rows.append({"config": label, "id": task_id, "missing": True})
             continue
+        data = load_json(match / "result.json") or {}
+        exc = data.get("exception_info") if isinstance(data, dict) else None
         passed = reward_of(match)
         usage = usage_of(match)
         lat = usage["latency_ms"]
@@ -103,6 +212,7 @@ def summarize(label: str, jobs_dir: Path, ids: list[str]) -> list[dict[str, Any]
                 "config": label,
                 "id": task_id,
                 "missing": False,
+                "infra_complete": is_infra_complete(match),
                 "pass": passed,
                 "cost_usd": usage["cost"],
                 "cached_input": usage["cached"],
@@ -114,6 +224,7 @@ def summarize(label: str, jobs_dir: Path, ids: list[str]) -> list[dict[str, Any]
                 "median_latency_ms": statistics.median(lat) if lat else None,
                 "wall_s": usage["wall_s"],
                 "switches": usage["switches"],
+                "exception": (exc or {}).get("exception_type") if isinstance(exc, dict) else None,
                 "trial": str(match),
             }
         )
@@ -126,11 +237,7 @@ def main() -> int:
     parser.add_argument("--heldout", default=str(Path(__file__).resolve().parents[1] / "HELDOUT.md"))
     args = parser.parse_args()
     root = Path(args.jobs_dir)
-    ids = [
-        line.strip()
-        for line in Path(args.heldout).read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.strip().startswith("#")
-    ]
+    ids = read_heldout(Path(args.heldout))
     configs = []
     for name in ("A", "B", "Best"):
         d = root / name if (root / name).is_dir() else (root if root.name == name else None)

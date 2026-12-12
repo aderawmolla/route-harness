@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "bf5a2e5c-91d0-417e-b06a-627c48f012b0",
+    "started_at": "2026-12-12T03:31:41.167711",
+    "updated_at": "2026-12-12T03:35:56.080216",
+    "finished_at": "2026-12-12T03:35:56.080216",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__gpt-5.5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "olofk__fusesoc-776_interface__h6ddmeB"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 702899,
+        "n_cache_tokens": 669952,
+        "n_output_tokens": 6404,
+        "cost_usd": 0.691831
+    }
+}

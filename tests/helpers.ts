@@ -40,20 +40,23 @@ export function state(partial: Partial<SessionState> = {}): SessionState {
 }
 
 export function strong(effort: ModelRef["effort"] = "medium"): ModelRef {
-	return { provider: "google", modelId: "gemini-4-hydrogen", effort };
+	return { provider: "openai", modelId: "gpt-5.5", effort };
 }
 
 /** @deprecated use strong() */
 export const sonnet = strong;
 
-export function luna(effort: ModelRef["effort"] = "low"): ModelRef {
-	return { provider: "openai", modelId: "gpt-6-luna", effort };
+export function cheap(effort: ModelRef["effort"] = "low"): ModelRef {
+	return { provider: "google", modelId: "gemini-2.5-flash-lite", effort };
 }
+
+/** @deprecated use cheap() */
+export const luna = cheap;
 
 export function cheapAdvice(): RouteAdvice {
 	return {
-		provider: "openai",
-		modelId: "gpt-6-luna",
+		provider: "google",
+		modelId: "gemini-2.5-flash-lite",
 		effort: "low",
 		confidence: 0.9,
 		reason: "use the cheap model",
