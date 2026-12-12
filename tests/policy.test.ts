@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyPolicy, pathHitsFloor, floorForPaths } from "../src/policy/apply.js";
 import { DEFAULT_POLICY } from "../src/policy/defaults.js";
+import { applyEvalPoolEnv } from "../src/policy/eval-pool.js";
 import { loadPolicy } from "../src/policy/load.js";
 import { cheapAdvice, luna, state } from "./helpers.js";
 
@@ -99,5 +100,24 @@ describe("loadPolicy", () => {
 		assert.equal(loaded.policy_version, DEFAULT_POLICY.policy_version);
 		assert.equal(loaded.allowed_models.length, DEFAULT_POLICY.allowed_models.length);
 		assert.equal(loaded.path_floors[0].pathPrefix, "payments/");
+	});
+
+	it("applies ROUTED_CONFIG_* env to strong and economy tiers", () => {
+		const prevA = process.env.ROUTED_CONFIG_A_MODEL;
+		const prevB = process.env.ROUTED_CONFIG_B_MODEL;
+		process.env.ROUTED_CONFIG_A_MODEL = "openai/gpt-5.5";
+		process.env.ROUTED_CONFIG_B_MODEL = "google/gemini-2.5-flash-lite";
+		try {
+			const loaded = applyEvalPoolEnv(structuredClone(DEFAULT_POLICY));
+			const strong = loaded.allowed_models.find((m) => m.tier === "strong");
+			const economy = loaded.allowed_models.find((m) => m.tier === "economy");
+			assert.equal(strong?.modelId, "gpt-5.5");
+			assert.equal(economy?.modelId, "gemini-2.5-flash-lite");
+		} finally {
+			if (prevA === undefined) delete process.env.ROUTED_CONFIG_A_MODEL;
+			else process.env.ROUTED_CONFIG_A_MODEL = prevA;
+			if (prevB === undefined) delete process.env.ROUTED_CONFIG_B_MODEL;
+			else process.env.ROUTED_CONFIG_B_MODEL = prevB;
+		}
 	});
 });

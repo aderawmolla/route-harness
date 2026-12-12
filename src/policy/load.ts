@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { DEFAULT_POLICY } from "./defaults.js";
+import { applyEvalPoolEnv } from "./eval-pool.js";
 import type { Policy } from "./types.js";
 
 function isPolicy(value: unknown): value is Policy {
@@ -22,11 +23,11 @@ export function loadPolicy(explicitPath?: string): Policy {
 		explicitPath ??
 		process.env.ROUTED_HARNESS_POLICY ??
 		resolve(process.cwd(), "policy.yaml");
-	if (!existsSync(path)) return structuredClone(DEFAULT_POLICY);
+	if (!existsSync(path)) return applyEvalPoolEnv(structuredClone(DEFAULT_POLICY));
 	const raw = readFileSync(path, "utf8");
 	const parsed: unknown = path.endsWith(".json") ? JSON.parse(raw) : parseYaml(raw);
 	if (!isPolicy(parsed)) {
 		throw new Error(`Policy at ${path} failed validation`);
 	}
-	return parsed;
+	return applyEvalPoolEnv(parsed);
 }

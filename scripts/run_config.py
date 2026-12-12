@@ -26,6 +26,12 @@ MODELS = {
 
 # Harbor forwards these into the Pi sandbox when set on the host.
 _REQUIRED_ENV = ("GEMINI_API_KEY", "OPENAI_API_KEY")
+# Forward into the agent sandbox (Best plugin reads these for policy tiers).
+_POOL_ENV = (
+    "ROUTED_CONFIG_A_MODEL",
+    "ROUTED_CONFIG_B_MODEL",
+    "ROUTED_CONFIG_STANDARD_MODEL",
+)
 
 
 def read_ids(path: Path) -> list[str]:
@@ -111,6 +117,10 @@ def main() -> int:
                 "ROUTED_HARNESS_ENGINE=engine-a",
             ]
         )
+        for key in _POOL_ENV:
+            val = os.environ.get(key)
+            if val:
+                cmd.extend(["--ae", f"{key}={val}"])
 
     print(" ".join(cmd), file=sys.stderr)
     print(f"expected harbor=={HARBOR_VERSION} agent=pi pi=={PI_VERSION}", file=sys.stderr)

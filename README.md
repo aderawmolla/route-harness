@@ -41,7 +41,7 @@ python3 scripts/run_config.py --config Best --task-ids HELDOUT.md
 | **B** | `openai/gpt-6-luna` | off |
 | **Best** | `routed/best` + this plugin, Engine A | on |
 
-Override A/B with `ROUTED_CONFIG_A_MODEL` / `ROUTED_CONFIG_B_MODEL` (see [.env.example](./.env.example)).
+Override the eval pool with `ROUTED_CONFIG_A_MODEL` (strong / Harbor A), `ROUTED_CONFIG_B_MODEL` (economy / Harbor B), and optional `ROUTED_CONFIG_STANDARD_MODEL` (middle tier for Best). Harbor and the plugin read the same vars — see [.env.example](./.env.example). `policy.yaml` stays the fallback when unset.
 
 Keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`) stay in the environment, never in git. Best needs **both** keys so a switch can actually land on the other provider.
 
