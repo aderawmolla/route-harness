@@ -1,5 +1,9 @@
-# Held-out SWE-rebench task ids
+# Held-out SWE-rebench task ids (Week 1 Final — program list, unchanged)
+# One instance id per line. Do not add, remove, or reorder. Do not tune on these ids.
+# https://hub.harborframework.com/tasks/swe-rebench/
 
-The program team publishes one list on Friday. Replace the id list below with that list, **unchanged**. One instance id per line. Do not add, remove, or reorder ids. Do not tune on these ids.
-
-# (no ids yet — waiting for the shared list)
+nesquena__hermes-webui-330_interface
+pyinfra-dev__pyinfra-1679_interface
+copier-org__copier-2646
+olofk__fusesoc-776_interface
+sigma67__ytmusicapi-909_interface

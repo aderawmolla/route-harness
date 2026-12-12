@@ -34,6 +34,9 @@ def read_ids(path: Path) -> list[str]:
         s = line.strip()
         if not s or s.startswith("#"):
             continue
+        # Skip markdown prose; real SWE-rebench instance ids are single tokens.
+        if " " in s or len(s) > 256:
+            continue
         ids.append(s)
     return ids
 
@@ -72,24 +75,29 @@ def main() -> int:
     jobs_dir.mkdir(parents=True, exist_ok=True)
     model = MODELS[args.config]
 
+    agent = "pi"
+    if args.config == "Best":
+        agent = "adapters.routed_pi:RoutedPi"
+
     cmd: list[str] = [
         harbor,
         "run",
         "--repo",
         args.repo,
         "-a",
-        "pi",
-        "-v",
-        PI_VERSION,
+        agent,
+        "--ak",
+        f"version={PI_VERSION}",
         "-m",
         model,
-        "-i",
-        ",".join(ids),
         "--jobs-dir",
         str(jobs_dir),
         "-e",
         "docker",
     ]
+    for task_id in ids:
+        cmd.extend(["-i", task_id])
+
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     # Keys stay in `env` for Harbor → Docker → Pi. Do not put secrets on the command line.
@@ -97,8 +105,6 @@ def main() -> int:
     if args.config == "Best":
         cmd.extend(
             [
-                "--agent-import-path",
-                "adapters.routed_pi:RoutedPi",
                 "--ae",
                 "ROUTED_HARNESS=on",
                 "--ae",
