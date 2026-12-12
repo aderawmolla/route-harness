@@ -21,27 +21,34 @@ export interface PriceTable {
 }
 
 export const DEFAULT_PRICES: PriceTable = {
-	as_of: "2026-12-11",
+	as_of: "2026-12-12",
 	models: {
-		"anthropic/claude-sonnet-5-5": {
-			input: 2.0,
-			output: 10.0,
-			cache_read: 0.1,
-			cache_write_5m: 2.5,
-			cache_write_1h: 4.0,
+		"google/gemini-4-hydrogen": {
+			input: 1.5,
+			output: 7.5,
+			cache_read: 0.15,
+			cache_write_5m: 1.875,
 			cache_ttl_seconds: 300,
-			as_of: "2026-12-11",
-			source_url: "https://platform.claude.com/docs/en/about-claude/pricing",
+			as_of: "2026-12-12",
+			source_url: "https://ai.google.dev/gemini-api/docs/pricing",
 		},
-		"anthropic/claude-haiku-5-5": {
+		"google/gemini-3.8-flash": {
+			input: 0.75,
+			output: 3.75,
+			cache_read: 0.075,
+			cache_write_5m: 0.9375,
+			cache_ttl_seconds: 300,
+			as_of: "2026-12-12",
+			source_url: "https://ai.google.dev/gemini-api/docs/pricing",
+		},
+		"google/gemini-2.5-flash-lite": {
 			input: 0.1,
-			output: 0.5,
+			output: 0.4,
 			cache_read: 0.01,
 			cache_write_5m: 0.125,
-			cache_write_1h: 0.2,
 			cache_ttl_seconds: 300,
-			as_of: "2026-12-11",
-			source_url: "https://platform.claude.com/docs/en/about-claude/pricing",
+			as_of: "2026-12-12",
+			source_url: "https://ai.google.dev/gemini-api/docs/pricing",
 		},
 		"openai/gpt-6-luna": {
 			input: 0.1,
@@ -50,7 +57,7 @@ export const DEFAULT_PRICES: PriceTable = {
 			cache_write_5m: 0.125,
 			cache_write_30m: 0.125,
 			cache_ttl_seconds: 1800,
-			as_of: "2026-12-11",
+			as_of: "2026-12-12",
 			source_url: "https://developers.openai.com/api/docs/pricing",
 		},
 	},

@@ -37,11 +37,15 @@ python3 scripts/run_config.py --config Best --task-ids HELDOUT.md
 
 | Config | Model | Routing |
 |--------|-------|---------|
-| **A** | `anthropic/claude-sonnet-5-5`, default effort | off (physical model) |
+| **A** | `google/gemini-4-hydrogen`, default effort | off (physical model) |
 | **B** | `openai/gpt-6-luna` | off |
 | **Best** | `routed/best` + this plugin, Engine A | on |
 
-Keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) stay in the environment, never in git. Best needs **both** keys so a switch can actually land on the other provider.
+Override A/B with `ROUTED_CONFIG_A_MODEL` / `ROUTED_CONFIG_B_MODEL` (see [.env.example](./.env.example)).
+
+Keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`) stay in the environment, never in git. Best needs **both** keys so a switch can actually land on the other provider.
+
+**Setup and model choice:** [docs/RUNNING.md](./docs/RUNNING.md)
 
 Report from artifacts only:
 
@@ -72,4 +76,4 @@ npm test
 
 - [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) `@earendil-works/pi-coding-agent@1.8.0` — extension host and virtual-model API. The example `examples/extensions/jev-router.ts` in that package showed the `registerVirtualModel` shape. **Our** policy, floors, stay-vs-switch estimator, Engine A, traces, `/route`, and Harbor adapter are original.
 - [Harbor](https://pypi.org/project/harbor/) `0.28.0` — SWE-rebench runner, built-in agent `pi`.
-- [pi-jev-router](https://github.com/mejiasd3v/pi-jev-router) (MIT) — **not forked**. Engine B may call Jev through Pi's `classify()` when that catalog entry exists; otherwise Haiku 5.5 HTTP, otherwise Engine A.
+- [pi-jev-router](https://github.com/mejiasd3v/pi-jev-router) (MIT) — **not forked**. Engine B may call Jev through Pi's `classify()` when that catalog entry exists; otherwise a small Gemini HTTP advisor, otherwise Engine A.

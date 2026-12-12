@@ -59,7 +59,7 @@ describe("decide", () => {
 			}),
 		});
 		if (result.record.policy_rule === "step_down.cost_model_veto") {
-			assert.equal(result.selected.modelId, "claude-sonnet-5-5");
+			assert.equal(result.selected.modelId, "gemini-4-hydrogen");
 			assert.equal(result.switched, false);
 		} else {
 			assert.ok(result.record.switch_estimate);

@@ -38,50 +38,44 @@ export function createEngineB(policy: Policy, deps: EngineBDeps = {}): RoutingEn
 					record(deps, started, "classify", 800, 64);
 					return clampAdvice(policy, advice);
 				}
-				const key = process.env.ANTHROPIC_API_KEY;
+				const key = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
 				if (!key) {
 					record(deps, started, "fallback", 0, 0);
 					return null;
 				}
 				const fetchFn = deps.fetchImpl ?? fetch;
-				const body = {
-					model: "claude-haiku-5-5",
-					max_tokens: 256,
-					system:
-						"Recommend one coding model from the allowed list as JSON: {provider, modelId, effort, confidence, reason}. Do not mention policy floors. You are advisory only.",
-					messages: [
-						{
-							role: "user",
-							content: JSON.stringify({
-								allowed: policy.allowed_models.map((m) => m.id),
-								task: state.taskText.slice(0, 8_000),
-								signals: state.signals,
-								paths: state.touchedPaths.slice(0, 40),
-							}),
-						},
-					],
-				};
-				const res = await fetchFn("https://api.anthropic.com/v1/messages", {
+				const advisorModel = "gemini-2.5-flash-lite";
+				const prompt = [
+					"Recommend one coding model from the allowed list as JSON only: {provider, modelId, effort, confidence, reason}.",
+					"You are advisory only; do not mention policy floors.",
+					JSON.stringify({
+						allowed: policy.allowed_models.map((m) => m.id),
+						task: state.taskText.slice(0, 8_000),
+						signals: state.signals,
+						paths: state.touchedPaths.slice(0, 40),
+					}),
+				].join("\n");
+				const url = `https://generativelanguage.googleapis.com/v1beta/models/${advisorModel}:generateContent?key=${encodeURIComponent(key)}`;
+				const res = await fetchFn(url, {
 					method: "POST",
-					headers: {
-						"content-type": "application/json",
-						"x-api-key": key,
-						"anthropic-version": "2023-06-01",
-					},
-					body: JSON.stringify(body),
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({
+						contents: [{ role: "user", parts: [{ text: prompt }] }],
+						generationConfig: { maxOutputTokens: 256, temperature: 0.2 },
+					}),
 				});
 				const json = (await res.json()) as {
-					content?: Array<{ type: string; text?: string }>;
-					usage?: { input_tokens?: number; output_tokens?: number };
+					candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+					usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
 				};
-				const text = json.content?.find((b) => b.type === "text")?.text ?? "";
+				const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
 				const parsed = extractJson(text);
 				record(
 					deps,
 					started,
 					"http",
-					json.usage?.input_tokens ?? 0,
-					json.usage?.output_tokens ?? 0,
+					json.usageMetadata?.promptTokenCount ?? 0,
+					json.usageMetadata?.candidatesTokenCount ?? 0,
 				);
 				return clampAdvice(policy, parsed);
 			} catch {

@@ -8,10 +8,10 @@ const PREFIX = 60_000;
 
 describe("stay vs switch", () => {
 	it("treats a cross-provider switch as a cold cache write, not a warm read", () => {
-		const warmAnthropic = cache({
+		const warmGoogle = cache({
 			warm: true,
-			provider: "anthropic",
-			modelId: "claude-sonnet-5-5",
+			provider: "google",
+			modelId: "gemini-4-hydrogen",
 			prefixTokens: PREFIX,
 			lastWriteTs: new Date().toISOString(),
 			ttlSeconds: 300,
@@ -20,7 +20,7 @@ describe("stay vs switch", () => {
 			target: luna(),
 			previous: sonnet(),
 			prefixTokens: PREFIX,
-			cache: warmAnthropic,
+			cache: warmGoogle,
 			newInputTokens: 800,
 			expectedOutputTokens: 1500,
 		});
@@ -30,7 +30,7 @@ describe("stay vs switch", () => {
 		assert.ok(switchEstimate.cacheWriteUsd > 0);
 		assert.equal(stay.cacheWriteUsd, 0);
 		assert.ok(stay.cachedInputUsd > 0);
-		const sonnetPrice = priceFor(DEFAULT_PRICES, "anthropic", "claude-sonnet-5-5");
+		const sonnetPrice = priceFor(DEFAULT_PRICES, "google", "gemini-4-hydrogen");
 		const lunaPrice = priceFor(DEFAULT_PRICES, "openai", "gpt-6-luna");
 		assert.equal(sonnetPrice.input / lunaPrice.input >= 3, true);
 		// 60k prefix: stay reads at $0.10/MTok; switch writes at $0.125/MTok on Luna.
@@ -43,8 +43,8 @@ describe("stay vs switch", () => {
 	it("treats compaction as a cache reset even on the same model", () => {
 		const afterCompact = cache({
 			warm: true,
-			provider: "anthropic",
-			modelId: "claude-sonnet-5-5",
+			provider: "google",
+			modelId: "gemini-4-hydrogen",
 			compactionReset: true,
 			lastWriteTs: new Date().toISOString(),
 		});

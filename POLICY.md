@@ -10,11 +10,11 @@ Copperline runs this on Pi. The router may *suggest* a model. This policy is the
 
 | Name in Pi | Role | When we use it |
 |------------|------|----------------|
-| `anthropic/claude-sonnet-5-5` | Strong | Payments, auth, or when the job is failing |
-| `anthropic/claude-haiku-5-5` | Standard | Ordinary coding that is not on a sensitive path |
+| `google/gemini-4-hydrogen` | Strong | Payments, auth, or when the job is failing |
+| `google/gemini-3.8-flash` | Standard | Ordinary coding that is not on a sensitive path |
 | `openai/gpt-6-luna` | Economy | Cheap default when nothing above applies |
 
-These are the only models the plugin may pick. Strongest input price ($2 / million tokens) is 20× the cheapest ($0.10). Two providers.
+These are the only models the plugin may pick. Strongest list input ($1.50 / million tokens) is 15× the cheapest ($0.10); output is 15× as well. Two providers (Google and OpenAI).
 
 ## Cost ceiling
 

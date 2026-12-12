@@ -25,7 +25,7 @@ describe("engines share one interface and cannot lower a floor", () => {
 			}),
 		);
 		assert.ok(advice);
-		assert.equal(advice.modelId, "claude-sonnet-5-5");
+		assert.equal(advice.modelId, "gemini-4-hydrogen");
 		assert.match(advice.reason, /step_up/);
 	});
 
@@ -59,7 +59,7 @@ describe("engines share one interface and cannot lower a floor", () => {
 		const engineB = createEngineB(DEFAULT_POLICY, {
 			classify: async () => ({
 				provider: "anthropic",
-				modelId: "claude-haiku-5-5",
+				modelId: "gemini-3.8-flash",
 				effort: "low",
 				confidence: 0.4,
 				reason: "ok",

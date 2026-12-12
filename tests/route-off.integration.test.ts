@@ -25,8 +25,8 @@ describe("/route off pins the physical model", () => {
 				current: session.current,
 			}),
 			{
-				provider: sonnet().provider,
-				modelId: sonnet().modelId,
+				provider: "google",
+				modelId: "gemini-4-hydrogen",
 				effort: "high",
 				confidence: 1,
 				reason: "engine wants to jump",

@@ -32,7 +32,7 @@ describe("applyPolicy after the engine", () => {
 			cheapAdvice(),
 		);
 		assert.equal(decision.model.tier, "strong");
-		assert.equal(decision.model.modelId, "claude-sonnet-5-5");
+		assert.equal(decision.model.modelId, "gemini-4-hydrogen");
 		assert.match(decision.rule, /path_floor/);
 		assert.equal(decision.acceptedEngineAdvice, false);
 		assert.equal(decision.floorApplied, true);

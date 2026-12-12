@@ -17,11 +17,15 @@ REPO = "https://huggingface.co/datasets/ibragim-bad/SWE-rebench-V2.1-harbor"
 PI_VERSION = "1.8.0"
 HARBOR_VERSION = "0.28.0"
 
+# Two providers, ≥3× input and output vs Luna (see README).
 MODELS = {
-    "A": "anthropic/claude-sonnet-5-5",
-    "B": "openai/gpt-6-luna",
+    "A": os.environ.get("ROUTED_CONFIG_A_MODEL", "google/gemini-4-hydrogen"),
+    "B": os.environ.get("ROUTED_CONFIG_B_MODEL", "openai/gpt-6-luna"),
     "Best": "routed/best",
 }
+
+# Harbor forwards these into the Pi sandbox when set on the host.
+_REQUIRED_ENV = ("GEMINI_API_KEY", "OPENAI_API_KEY")
 
 
 def read_ids(path: Path) -> list[str]:
@@ -55,6 +59,15 @@ def main() -> int:
         print("harbor CLI not found. pip install 'harbor==0.28.0'", file=sys.stderr)
         return 2
 
+    missing = [name for name in _REQUIRED_ENV if not os.environ.get(name)]
+    if missing:
+        print(
+            "Set API keys in the environment (one key per provider is enough for all models on that provider): "
+            + ", ".join(missing),
+            file=sys.stderr,
+        )
+        return 2
+
     jobs_dir = Path(args.jobs_dir or ROOT / "runs" / args.config)
     jobs_dir.mkdir(parents=True, exist_ok=True)
     model = MODELS[args.config]
@@ -79,6 +92,7 @@ def main() -> int:
     ]
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    # Keys stay in `env` for Harbor → Docker → Pi. Do not put secrets on the command line.
 
     if args.config == "Best":
         cmd.extend(

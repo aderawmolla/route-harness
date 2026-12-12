@@ -39,9 +39,12 @@ export function state(partial: Partial<SessionState> = {}): SessionState {
 	};
 }
 
-export function sonnet(effort: ModelRef["effort"] = "medium"): ModelRef {
-	return { provider: "anthropic", modelId: "claude-sonnet-5-5", effort };
+export function strong(effort: ModelRef["effort"] = "medium"): ModelRef {
+	return { provider: "google", modelId: "gemini-4-hydrogen", effort };
 }
+
+/** @deprecated use strong() */
+export const sonnet = strong;
 
 export function luna(effort: ModelRef["effort"] = "low"): ModelRef {
 	return { provider: "openai", modelId: "gpt-6-luna", effort };

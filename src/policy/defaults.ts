@@ -8,16 +8,16 @@ export const DEFAULT_POLICY: Policy = {
 	policy_version: 2,
 	allowed_models: [
 		{
-			id: "anthropic/claude-sonnet-5-5",
-			provider: "anthropic",
-			modelId: "claude-sonnet-5-5",
+			id: "google/gemini-4-hydrogen",
+			provider: "google",
+			modelId: "gemini-4-hydrogen",
 			tier: "strong",
 			defaultEffort: "medium",
 		},
 		{
-			id: "anthropic/claude-haiku-5-5",
-			provider: "anthropic",
-			modelId: "claude-haiku-5-5",
+			id: "google/gemini-3.8-flash",
+			provider: "google",
+			modelId: "gemini-3.8-flash",
 			tier: "standard",
 			defaultEffort: "low",
 		},
